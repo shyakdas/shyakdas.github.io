@@ -1,0 +1,18 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.picmorrow",
+      "sha256_cert_fingerprints": ["37:67:16:F7:90:3B:C4:6A:34:AB:DC:37:D7:C1:5F:5E:0C:FA:9A:C0:E7:07:38:DE:18:DF:C0:B9:97:0B:37:4C"]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.picmorrow.debug",
+      "sha256_cert_fingerprints": ["BA:D3:F2:34:97:5A:87:79:3A:26:1A:3A:DD:FB:D6:5B:63:F5:7C:6C:79:30:BE:4C:29:A6:F8:40:AE:FB:A3:C9"]
+    }
+  }
+]
