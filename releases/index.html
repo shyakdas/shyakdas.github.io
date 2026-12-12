@@ -10,28 +10,35 @@
 <link rel="stylesheet" href="../assets/site.css">
 <link rel="stylesheet" href="releases.css">
 </head>
-<body>
+<body class="rel">
 <nav><div class="wrap"><a class="brand" href="../"><span>shyakdas</span>.apps</a><ul><li><a aria-current="page">Releases</a></li></ul></div></nav>
 <main><div class="wrap">
-<div class="top">
-<div><h2>Releases</h2>
-<p>Every app repo with the <b>play-app</b> topic. <b>Cut release</b> makes the release branch and runs Regression without uploading. <b>Deploy to closed testing</b> ships that branch (or cuts one first). <b>Deploy to production</b> promotes what testers have, after you approve it on GitHub. Only people on the deploy list can run them.</p></div>
-<button class="btn refresh" id="refresh" type="button">Refresh</button>
-</div>
+<header class="top">
+<div><h1>Releases</h1>
+<p>Cut a release, send it to testers, then ship it. Every step runs on GitHub, for each app repo with the <b>play-app</b> topic. Only people on the deploy list can start runs.</p></div>
+<button class="rb secondary" id="refresh" type="button"><span data-icon="arrows-clockwise"></span>Refresh</button>
+</header>
 
-<section class="token" id="token" aria-labelledby="token-title">
-<div class="token-state">
-<b id="token-title">Run from this page</b>
-<span id="token-text">Without a GitHub token, the buttons open GitHub's Run workflow page. Add a token to start runs here and follow them live.</span>
+<section class="token" id="token" data-state="none" aria-labelledby="token-title">
+<div class="token-head">
+<span class="mark" id="token-mark" aria-hidden="true"></span>
+<div class="token-state" aria-live="polite">
+<b id="token-title">Connect GitHub to run releases here</b>
+<span id="token-text">Without a token the buttons open GitHub, and you start each run there. Add a token to start runs from this page and follow them live.</span>
+</div>
+<div class="token-side">
+<span class="pill ok" id="token-pill" hidden><span data-icon="check"></span>Can deploy</span>
+<button class="rb tertiary" id="token-forget" type="button" hidden>Forget token</button>
+</div>
 </div>
 <form class="token-form" id="token-form" autocomplete="off">
-<label class="sr" for="token-input">GitHub fine-grained token</label>
-<input id="token-input" type="password" placeholder="github_pat_…" spellcheck="false" autocomplete="off">
-<button class="btn pm" type="submit">Save in this browser</button>
+<div class="field"><label for="token-input">GitHub token</label>
+<input id="token-input" type="password" placeholder="github_pat_…" spellcheck="false" autocomplete="off" aria-describedby="token-help">
+<small id="token-help">Saved in this browser only and sent only to GitHub. Never paste it in a chat.</small></div>
+<button class="rb primary" type="submit">Save in this browser</button>
 </form>
-<button class="btn" id="token-forget" type="button" hidden>Forget token</button>
-<details class="help">
-<summary>How to make the token</summary>
+<details class="help" id="token-help-steps">
+<summary>How to make a token</summary>
 <ol>
 <li>On GitHub open Settings, Developer settings, Personal access tokens, <b>Fine-grained tokens</b>, then Generate new token.</li>
 <li>Name it "Releases dashboard" and set an expiry, for example 90 days.</li>
@@ -44,20 +51,24 @@
 </section>
 
 <div class="list" id="list" aria-live="polite"><p class="note">Loading…</p></div>
-<p class="err" id="err" hidden></p>
+<p class="err" id="err" role="alert" hidden></p>
 <p class="note" id="deployers"></p>
-<dialog class="confirm" id="confirm" aria-labelledby="confirm-title">
-<form method="dialog">
-<h3 id="confirm-title"></h3>
+<p class="note">Versions come from each repo's GitHub Releases, which the pipeline writes after every upload. Entries marked <span class="tag">before pipeline</span> were added by hand from the tags. Without a token the page reads GitHub's public API, which allows about 60 reads an hour (each app takes about 8), so it keeps answers for 3 minutes unless you press Refresh. With a token it refreshes by itself every 15 seconds while a run is going.</p>
+
+<dialog class="confirm" id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-body">
+<form method="dialog" id="confirm-form" novalidate>
+<h2 id="confirm-title"></h2>
 <p id="confirm-body"></p>
-<p id="confirm-warn" class="warn" hidden></p>
-<p class="ver-row" id="confirm-version-row" hidden><label for="confirm-version">Version</label> <input id="confirm-version" type="text" inputmode="decimal" placeholder="blank = next minor" spellcheck="false" autocomplete="off"></p>
-<p id="confirm-how"></p>
-<div class="row"><button class="btn" value="cancel" type="submit">Cancel</button><button class="btn go" value="go" type="submit" id="confirm-go">Continue</button></div>
+<div class="field" id="confirm-version-row" hidden>
+<label for="confirm-version">Version</label>
+<input id="confirm-version" type="text" inputmode="decimal" placeholder="Leave blank for the next version" spellcheck="false" autocomplete="off" aria-describedby="confirm-version-help">
+<small id="confirm-version-help">Use three numbers, like 1.2.0. Leave it blank to take the next minor version.</small>
+</div>
+<div class="callout" id="confirm-note"><span class="ic" id="confirm-note-icon" aria-hidden="true"></span><p id="confirm-how"></p></div>
+<div class="row"><button class="rb secondary" value="cancel" type="submit" formnovalidate>Cancel</button><button class="rb primary" value="go" type="submit" id="confirm-go">Continue</button></div>
 </form>
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<p class="note">Versions come from each repo's GitHub Releases, which the pipeline writes after every upload. Entries marked <span class="tag">before pipeline</span> were added by hand from the tags. Without a token the page reads GitHub's public API, which allows about 60 reads an hour (each app takes about 8), so it keeps answers for 3 minutes unless you press Refresh. With a token it refreshes by itself every 15 seconds while a run is going.</p>
 </div></main>
 <script src="app.js"></script>
 </body>
