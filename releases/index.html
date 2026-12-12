@@ -54,6 +54,16 @@ main{padding:40px 0 80px}
 .steps li.bad i{background:#dc2626;border-color:#dc2626}
 .steps li.bad small{color:#dc2626}
 .btn.next{outline:3px solid var(--gold);outline-offset:2px}
+dialog.confirm{border:1px solid var(--line);border-radius:var(--radius);padding:24px;max-width:440px;width:calc(100% - 32px);background:var(--surface);color:inherit;box-shadow:var(--shadow)}
+dialog.confirm::backdrop{background:rgba(10,10,20,.55)}
+dialog.confirm h3{margin:0 0 10px;font-size:20px}
+dialog.confirm p{margin:0 0 10px;color:var(--muted);font-size:15px}
+dialog.confirm .warn{color:#dc2626;font-weight:600}
+dialog.confirm.danger{border:2px solid #dc2626}
+dialog.confirm .row{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;flex-wrap:wrap}
+dialog.confirm button{cursor:pointer;font:inherit}
+dialog.confirm .go{background:var(--pm);color:#fff;border:0}
+dialog.confirm.danger .go{background:#dc2626}
 .err{color:#dc2626;font-weight:600;margin-top:24px}
 </style>
 </head>
@@ -68,6 +78,15 @@ main{padding:40px 0 80px}
 <div class="list" id="list" aria-live="polite"><p class="note">Loading…</p></div>
 <p class="err" id="err" hidden></p>
 <p class="note" id="deployers"></p>
+<dialog class="confirm" id="confirm" aria-labelledby="confirm-title">
+<form method="dialog">
+<h3 id="confirm-title"></h3>
+<p id="confirm-body"></p>
+<p id="confirm-warn" class="warn" hidden></p>
+<p>Continue opens GitHub. Nothing starts until you pick the track there and press <b>Run workflow</b>.</p>
+<div class="row"><button class="btn" value="cancel" type="submit">Cancel</button><button class="btn go" value="go" type="submit" id="confirm-go">Continue to GitHub</button></div>
+</form>
+</dialog>
 <p class="note">Versions come from each repo's GitHub Releases, which the pipeline writes after every upload. Entries marked <span class="tag">before pipeline</span> were added by hand from the tags. Data is read from GitHub's public API with no key, which allows about 60 reads an hour (each app takes about 8), so the page keeps answers for 3 minutes unless you press Refresh.</p>
 </div></main>
 <script>
@@ -329,7 +348,7 @@ main{padding:40px 0 80px}
     const icon = app.icon ? `<img class="icon" src="${esc(app.icon)}" alt="">` : `<div class="letter">${esc((app.name || app.repo)[0].toUpperCase())}</div>`;
     const tag = semverMax(tags || []);
     const noTopic = app.missingTopic ? ` · <b>add the ${TOPIC} topic</b>` : "";
-    const btn = (key, cls, label, pick) => `<a class="btn ${cls}${flow.next === key ? " next" : ""}" href="${deployUrl}" target="_blank" rel="noopener" title="Opens GitHub. In Run workflow pick ${pick}.">${label}${flow.next === key ? ' <span class="tag">next</span>' : ""}</a>`;
+    const btn = (key, cls, label, pick) => `<a class="btn ${cls}${flow.next === key ? " next" : ""}" href="${deployUrl}" target="_blank" rel="noopener" data-action="${key}" data-app="${esc(app.name || app.repo)}" data-version="${esc(flow.version)}" title="Opens GitHub. In Run workflow pick ${pick}.">${label}${flow.next === key ? ' <span class="tag">next</span>' : ""}</a>`;
     return `<article class="app">
       <div class="head"><div class="who">${icon}<div><h3>${esc(app.name || app.repo)}</h3>
       <small>${esc(app.package || "")}${app.package ? " · " : ""}<a href="${repoUrl}" target="_blank" rel="noopener">${esc(app.repo)}</a>${tag ? " · latest tag " + esc(tag) : ""}${noTopic}</small></div></div>
@@ -373,6 +392,35 @@ main{padding:40px 0 80px}
         if (names.length) document.getElementById("deployers").textContent = "Can deploy: " + names.map((n) => "@" + n).join(", ") + " (edit .github/deployers.txt in this site's repo to change).";
       }).catch(() => {});
   }
+
+  // Every action button asks first, in a dialog that names the app and what the run will do.
+  const dlg = document.getElementById("confirm");
+  const ASK = {
+    cut: (a) => [`Cut a release for ${a}?`, `Pick release-cut in Run workflow. It makes the next release branch, sets the version, opens the release PR and runs Regression. Nothing goes to Google Play.`, ""],
+    closed: (a, v) => [`Deploy ${a} to closed testing?`, `Pick closed-testing in Run workflow. It builds ${a}${v ? " " + v : ""} from the release branch and uploads it to your testers on Google Play, then tags it.`, ""],
+    production: (a) => [`Deploy ${a} to production?`, `Pick production in Run workflow. After you approve it on GitHub, the build your testers have now goes live to everyone on Google Play.`, "This reaches every user and can't be taken back from here."],
+  };
+  let pending = "";
+  list.addEventListener("click", (ev) => {
+    const a = ev.target.closest("a[data-action]");
+    if (!a || typeof dlg.showModal !== "function") return;
+    ev.preventDefault();
+    const [title, body, warn] = ASK[a.dataset.action](a.dataset.app, a.dataset.action === "closed" ? "" : a.dataset.version);
+    document.getElementById("confirm-title").textContent = title;
+    document.getElementById("confirm-body").textContent = body;
+    const w = document.getElementById("confirm-warn");
+    w.textContent = warn;
+    w.hidden = !warn;
+    dlg.classList.toggle("danger", a.dataset.action === "production");
+    document.getElementById("confirm-go").textContent = a.dataset.action === "production" ? "Yes, continue to GitHub" : "Continue to GitHub";
+    pending = a.href;
+    dlg.returnValue = "";
+    dlg.showModal();
+  });
+  dlg.addEventListener("close", () => {
+    if (dlg.returnValue === "go" && pending) window.open(pending, "_blank", "noopener");
+    pending = "";
+  });
 
   document.getElementById("refresh").addEventListener("click", () => load(true));
   load(false);
