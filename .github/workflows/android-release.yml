@@ -6,6 +6,11 @@ name: Android release (shared)
 # a small "Deploy to Google Play" workflow (deploy.yml) that calls it, and the releases dashboard
 # (/releases/ on this site) opens that workflow's Run page.
 #
+#  release-cut:
+#    steps 1 to 3 of closed-testing below and nothing more: the branch, version, notes and release PR
+#    are ready and Regression has passed, but nothing is built, uploaded or tagged. Run closed-testing
+#    later with the same version (or blank) to ship that branch; it reuses it and skips Regression if
+#    it already passed on the same commit.
 #  closed-testing:
 #    1. checks the person who pressed Run is on .github/deployers.txt in this repo,
 #    2. makes release/X.Y from main (or reuses it for a patch like X.Y.1), sets the version and
@@ -28,11 +33,11 @@ on:
   workflow_call:
     inputs:
       track:
-        description: closed-testing or production
+        description: release-cut, closed-testing or production
         type: string
         required: true
       version:
-        description: Version for closed testing, like 1.2.0. Blank means the next minor version.
+        description: Version for a release cut or closed testing, like 1.2.0. Blank means the next minor version.
         type: string
         default: ""
       app-name:
@@ -97,8 +102,8 @@ jobs:
         run: |
           set -euo pipefail
           case "$TRACK" in
-            closed-testing|production) ;;
-            *) echo "::error title=Unknown track::Track must be closed-testing or production, got '$TRACK'."; exit 1 ;;
+            release-cut|closed-testing|production) ;;
+            *) echo "::error title=Unknown track::Track must be release-cut, closed-testing or production, got '$TRACK'."; exit 1 ;;
           esac
           if [ "$REF" != "refs/heads/main" ]; then
             echo "::error title=Run from main::Run Deploy from the main branch (this run used $REF)."
@@ -130,7 +135,7 @@ jobs:
   prepare:
     name: Cut the release branch
     needs: authorize
-    if: inputs.track == 'closed-testing'
+    if: inputs.track == 'release-cut' || inputs.track == 'closed-testing'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -190,6 +195,7 @@ jobs:
           fi
 
       - name: Set the version and draft release notes
+        id: bump
         env:
           VERSION: ${{ steps.version.outputs.version }}
           BUMP_COMMAND: ${{ inputs.bump-command }}
@@ -215,8 +221,10 @@ jobs:
           git add "$notes_dir"
           if git diff --cached --quiet; then
             echo "Version and notes already up to date."
+            echo "committed=false" >> "$GITHUB_OUTPUT"
           else
             git commit -m "chore(release): prepare v$VERSION"
+            echo "committed=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Push the branch
@@ -231,6 +239,7 @@ jobs:
         env:
           BRANCH: ${{ steps.version.outputs.branch }}
           VERSION: ${{ steps.version.outputs.version }}
+          COMMITTED: ${{ steps.bump.outputs.committed }}
         run: |
           owner="${REPO%%/*}"
           number=$(gh api "repos/$REPO/pulls?state=open&head=$owner:$BRANCH" --jq '.[0].number // empty')
@@ -239,7 +248,7 @@ jobs:
                 -f head="$BRANCH" -f base=main -F body=@"$RUNNER_TEMP/notes.md" > /dev/null; then
               echo "::warning title=No release PR::Could not open the release PR. Turn on Settings > Actions > General > Allow GitHub Actions to create and approve pull requests. The release itself goes on."
             fi
-          else
+          elif [ "$COMMITTED" = "true" ]; then
             gh api "repos/$REPO/issues/$number/comments" -F body=@"$RUNNER_TEMP/notes.md" > /dev/null || true
           fi
 
@@ -299,6 +308,26 @@ jobs:
             exit 1
           fi
           echo "Regression passed."
+
+  cut-ready:
+    name: Release cut ready
+    needs: [prepare, regression]
+    if: >-
+      always() && inputs.track == 'release-cut' && needs.prepare.result == 'success'
+      && (needs.regression.result == 'success' || needs.regression.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Say what is next
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          BRANCH: ${{ needs.prepare.outputs.branch }}
+          SHA: ${{ needs.prepare.outputs.sha }}
+        run: |
+          msg="Release $VERSION is cut on $BRANCH at ${SHA:0:7} and Regression passed. Nothing was built or uploaded. To ship it, run Deploy with closed-testing and version $VERSION (or blank)."
+          echo "::notice title=Release cut ready::$msg"
+          echo "$msg" >> "$GITHUB_STEP_SUMMARY"
 
   closed-testing:
     name: Build and upload to closed testing

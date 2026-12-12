@@ -22,6 +22,8 @@ This repo also holds the release setup shared by every Android app of shyakdas:
 
 - `.github/workflows/android-release.yml`: the reusable release workflow. Each app repo has a small
   `deploy.yml` ("Deploy to Google Play") that calls it with the app's package name and Gradle task.
+  Release cut makes `release/X.Y` from `main` with the version, notes and release PR, and runs the
+  app's Regression workflow, without building or uploading anything.
   Closed testing cuts `release/X.Y` from `main`, runs the app's Regression workflow, builds the
   signed bundle, uploads it to the closed testing track, tags `vX.Y.Z` and writes a GitHub Release.
   Production waits for approval in the app repo's `production` environment, then promotes the build
@@ -32,6 +34,8 @@ This repo also holds the release setup shared by every Android app of shyakdas:
 - `releases/`: the unlisted dashboard at `/releases/` (noindex, kept out of `robots.txt`, not linked
   from other pages). It reads only GitHub's public API, so it holds no keys. `releases/seed.json` has
   the releases made before the pipeline.
+  Each app card shows the current release (the newest `release/X.Y` branch) as five steps: branch
+  cut, Regression, closed testing, release PR merged and production, with a link for each.
 
 ### Add a new app
 
