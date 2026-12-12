@@ -18,6 +18,23 @@
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const safeUrl = (u) => (/^https:\/\/github\.com\//.test(u || "") ? u : "#");
+  // Phosphor icons (MIT), regular weight, drawn in the text colour.
+  const ICONS = {
+    "arrows-clockwise": "M224,48V96a8,8,0,0,1-8,8H168a8,8,0,0,1,0-16h28.69L182.06,73.37a79.56,79.56,0,0,0-56.13-23.43h-.45A79.52,79.52,0,0,0,69.59,72.71,8,8,0,0,1,58.41,61.27a96,96,0,0,1,135,.79L208,76.69V48a8,8,0,0,1,16,0ZM186.41,183.29a80,80,0,0,1-112.47-.66L59.31,168H88a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V179.31l14.63,14.63A95.43,95.43,0,0,0,130,222.06h.53a95.36,95.36,0,0,0,67.07-27.33,8,8,0,0,0-11.18-11.44Z",
+    "check": "M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z",
+    "x": "M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z",
+    "warning": "M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z",
+    "circle-notch": "M232,128a104,104,0,0,1-208,0c0-41,23.81-78.36,60.66-95.27a8,8,0,0,1,6.68,14.54C60.15,61.59,40,93.27,40,128a88,88,0,0,0,176,0c0-34.73-20.15-66.41-51.34-80.73a8,8,0,0,1,6.68-14.54C208.19,49.64,232,87,232,128Z",
+    "key": "M216.57,39.43A80,80,0,0,0,83.91,120.78L28.69,176A15.86,15.86,0,0,0,24,187.31V216a16,16,0,0,0,16,16H72a8,8,0,0,0,8-8V208H96a8,8,0,0,0,8-8V184h16a8,8,0,0,0,5.66-2.34l9.56-9.57A79.73,79.73,0,0,0,160,176h.1A80,80,0,0,0,216.57,39.43ZM224,98.1c-1.09,34.09-29.75,61.86-63.89,61.9H160a63.7,63.7,0,0,1-23.65-4.51,8,8,0,0,0-8.84,1.68L116.69,168H96a8,8,0,0,0-8,8v16H72a8,8,0,0,0-8,8v16H40V187.31l58.83-58.82a8,8,0,0,0,1.68-8.84A63.72,63.72,0,0,1,96,95.92c0-34.14,27.81-62.8,61.9-63.89A64,64,0,0,1,224,98.1ZM192,76a12,12,0,1,1-12-12A12,12,0,0,1,192,76Z",
+    "arrow-square-out": "M224,104a8,8,0,0,1-16,0V59.32l-66.33,66.34a8,8,0,0,1-11.32-11.32L196.68,48H152a8,8,0,0,1,0-16h64a8,8,0,0,1,8,8Zm-40,24a8,8,0,0,0-8,8v72H48V80h72a8,8,0,0,0,0-16H48A16,16,0,0,0,32,80V208a16,16,0,0,0,16,16H176a16,16,0,0,0,16-16V136A8,8,0,0,0,184,128Z",
+    "rocket-launch": "M223.85,47.12a16,16,0,0,0-15-15c-12.58-.75-44.73.4-71.41,27.07L132.69,64H74.36A15.91,15.91,0,0,0,63,68.68L28.7,103a16,16,0,0,0,9.07,27.16l38.47,5.37,44.21,44.21,5.37,38.49a15.94,15.94,0,0,0,10.78,12.92,16.11,16.11,0,0,0,5.1.83A15.91,15.91,0,0,0,153,227.3L187.32,193A15.91,15.91,0,0,0,192,181.64V123.31l4.77-4.77C223.45,91.86,224.6,59.71,223.85,47.12ZM74.36,80h42.33L77.16,119.52,40,114.34Zm74.41-9.45a76.65,76.65,0,0,1,59.11-22.47,76.46,76.46,0,0,1-22.42,59.16L128,164.68,91.32,128ZM176,181.64,141.67,216l-5.19-37.17L176,139.31Zm-74.16,9.5C97.34,201,82.29,224,40,224a8,8,0,0,1-8-8c0-42.29,23-57.34,32.86-61.85a8,8,0,0,1,6.64,14.56c-6.43,2.93-20.62,12.36-23.12,38.91,26.55-2.5,36-16.69,38.91-23.12a8,8,0,1,1,14.56,6.64Z",
+    "git-branch": "M232,64a32,32,0,1,0-40,31v17a8,8,0,0,1-8,8H96a23.84,23.84,0,0,0-8,1.38V95a32,32,0,1,0-16,0v66a32,32,0,1,0,16,0V144a8,8,0,0,1,8-8h88a24,24,0,0,0,24-24V95A32.06,32.06,0,0,0,232,64ZM64,64A16,16,0,1,1,80,80,16,16,0,0,1,64,64ZM96,192a16,16,0,1,1-16-16A16,16,0,0,1,96,192ZM200,80a16,16,0,1,1,16-16A16,16,0,0,1,200,80Z",
+    "flask": "M221.69,199.77,160,96.92V40h8a8,8,0,0,0,0-16H88a8,8,0,0,0,0,16h8V96.92L34.31,199.77A16,16,0,0,0,48,224H208a16,16,0,0,0,13.72-24.23ZM110.86,103.25A7.93,7.93,0,0,0,112,99.14V40h32V99.14a7.93,7.93,0,0,0,1.14,4.11L183.36,167c-12,2.37-29.07,1.37-51.75-10.11-15.91-8.05-31.05-12.32-45.22-12.81ZM48,208l28.54-47.58c14.25-1.74,30.31,1.85,47.82,10.72,19,9.61,35,12.88,48,12.88a69.89,69.89,0,0,0,19.55-2.7L208,208Z",
+    "users": "M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z",
+    "git-merge": "M208,112a32.05,32.05,0,0,0-30.69,23l-42.21-6a8,8,0,0,1-4.95-2.71L94.43,84.55A32,32,0,1,0,72,87v82a32,32,0,1,0,16,0V101.63l30,35a24,24,0,0,0,14.83,8.14l44,6.28A32,32,0,1,0,208,112ZM64,56A16,16,0,1,1,80,72,16,16,0,0,1,64,56ZM96,200a16,16,0,1,1-16-16A16,16,0,0,1,96,200Zm112-40a16,16,0,1,1,16-16A16,16,0,0,1,208,160Z",
+    "hourglass-medium": "M200,75.64V40a16,16,0,0,0-16-16H72A16,16,0,0,0,56,40V76a16.07,16.07,0,0,0,6.4,12.8L114.67,128,62.4,167.2A16.07,16.07,0,0,0,56,180v36a16,16,0,0,0,16,16H184a16,16,0,0,0,16-16V180.36a16.09,16.09,0,0,0-6.35-12.77L141.27,128l52.38-39.6A16.05,16.05,0,0,0,200,75.64ZM72,40H184V75.64L178.23,80H77.33L72,76Zm56,78L98.67,96h58.4Zm56,98H72V180l48-36v24a8,8,0,0,0,16,0V144.08l48,36.28Z",
+  };
+  const svg = (name, cls = "") => `<svg class="i${cls ? " " + cls : ""}" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path fill="currentColor" d="${ICONS[name]}"/></svg>`;
 
   // The token lives only in this browser's localStorage and is only ever sent to api.github.com.
   let token = "";
@@ -103,19 +120,20 @@
   }
 
   function runBadge(run, failure) {
-    if (run === null) return `<span class="status"><i></i>Deploy workflow not on main yet</span>`;
-    if (!run) return `<span class="status"><i></i>No deploys yet</span>`;
+    if (run === null) return `<span class="pill none">${svg("hourglass-medium")}Deploy workflow not on main yet</span>`;
+    if (!run) return `<span class="pill none">${svg("hourglass-medium")}No runs yet</span>`;
     const running = run.status !== "completed";
+    const waiting = run.status === "waiting";
     const passed = run.conclusion === "success";
-    const cls = running ? "run" : passed ? "ok" : "bad";
     const title = run.display_title && run.display_title !== run.name ? run.display_title : run.name || "Deploy";
-    let word;
-    if (running) word = run.status === "waiting" ? `${title}: waiting for approval` : `${title}: running`;
-    else if (passed) word = `${title}: passed`;
-    else if (run.conclusion === "cancelled") word = `${title}: cancelled`;
-    else word = `${title}: failed${failure ? " at " + failure.text : ""}. Open the run`;
+    let word, cls, ic;
+    if (waiting) { word = `${title}: waiting for your approval`; cls = "wait"; ic = svg("hourglass-medium"); }
+    else if (running) { word = `${title}: running`; cls = "run"; ic = svg("circle-notch", "spin"); }
+    else if (passed) { word = `${title}: passed`; cls = "ok"; ic = svg("check"); }
+    else if (run.conclusion === "cancelled") { word = `${title}: cancelled`; cls = "none"; ic = svg("x"); }
+    else { word = `${title}: failed${failure ? " at " + failure.text : ""}. Open the run`; cls = "bad"; ic = svg("x"); }
     const url = (!running && !passed && failure && failure.url) || run.html_url;
-    return `<a class="status ${cls}" href="${esc(safeUrl(url))}" target="_blank" rel="noopener" title="Open this run on GitHub"><i></i>${esc(word)} · ${esc(when(run.created_at).split(" · ").pop())}</a>`;
+    return `<a class="pill ${cls}" href="${esc(safeUrl(url))}" target="_blank" rel="noopener" title="Open this run on GitHub">${ic}<span>${esc(word)} · ${esc(when(run.created_at).split(" · ").pop())}</span></a>`;
   }
 
   function trackBox(label, rec) {
@@ -237,19 +255,27 @@
     return { st, branch: fresh0 ? "" : branch, version, next, live };
   }
 
+  const STEP_ICON = ["git-branch", "flask", "users", "git-merge", "rocket-launch"];
+  const NEXT_STEP = { cut: 0, closed: 2, production: 4 };
   function flowBox(p) {
     const done = p.st.filter((x) => x.state === "done").length;
     const title = p.branch ? `Release ${esc(p.version)} <small>on ${esc(p.branch)}</small>` : p.live ? "New release <small>cutting the branch now</small>" : "No release in progress";
-    const hint = p.live ? (mode === "run" ? "A run is going on. This updates by itself." : "A run is going on. Refresh to follow it.")
-      : p.next === "closed" ? "Next: Deploy to closed testing ships this branch."
-      : p.next === "production" ? "Next: Deploy to production, after testers are happy."
-      : "Next: Cut release starts the next version.";
-    const steps = p.st.map((x) => {
-      const text = x.url ? `<a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">${esc(x.text)}</a>` : esc(x.text);
-      return `<li class="${x.state}"><i aria-hidden="true"></i><div><b>${esc(x.name)}</b><small>${text}</small></div></li>`;
+    const nextHint = p.next === "closed" ? "next, Send to closed testing ships this branch"
+      : p.next === "production" ? "next, Ship to production once testers are happy"
+      : "next, Cut release starts the next version";
+    const count = p.live ? (mode === "run" ? `${done} of 5 done · a run is going on, this updates by itself` : `${done} of 5 done · a run is going on, press Refresh to follow it`) : `${done} of 5 done · ${nextHint}`;
+    const nextAt = p.next in NEXT_STEP ? NEXT_STEP[p.next] : -1;
+    const steps = p.st.map((x, i) => {
+      const state = x.state === "todo" && i === nextAt ? "next" : x.state;
+      const ic = state === "done" ? svg("check") : state === "bad" ? svg("x") : state === "run" ? svg("circle-notch", "spin") : state === "wait" ? svg("hourglass-medium") : svg(STEP_ICON[i]);
+      const text = state === "next" ? `Up next · ${x.text}` : x.text;
+      const t = x.url ? `<a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">${esc(text)}</a>` : esc(text);
+      const sr = { done: "Done", bad: "Failed", run: "Running", wait: "Waiting", next: "Next", todo: "Not started" }[state] || "";
+      return `<li class="${state}"><span class="dot" aria-hidden="true">${ic}</span><div><b>${esc(x.name)}<span class="sr">: ${sr}</span></b><small>${t}</small></div></li>`;
     }).join("");
-    return `<section class="flow" aria-label="Current release"><div class="fh"><b>${title}</b><small>${done} of 5 done · ${esc(hint)}</small></div>
-      <div class="bar"><span data-pct="${Math.round((done / 5) * 100)}"></span></div><ol class="rsteps">${steps}</ol></section>`;
+    const bad = p.st.some((x) => x.state === "bad");
+    return `<section class="flow" aria-label="Current release"><div class="fh"><b>${title}</b><small>${esc(count)}</small></div>
+      <div class="bar${bad ? " bad" : ""}" role="progressbar" aria-label="Release progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${done}"><span data-pct="${Math.round((done / 5) * 100)}"></span></div><ol class="rsteps">${steps}</ol></section>`;
   }
 
   async function loadApp(app, fresh) {
@@ -273,14 +299,20 @@
     const repoUrl = `https://github.com/${OWNER}/${app.repo}`;
     const deployUrl = `${repoUrl}/actions/workflows/${WORKFLOW}`;
     const flow = await progress(app, base, { refs, pulls, tags, best, records, deployRun, repoUrl }, fresh);
-    const icon = app.icon ? `<img class="icon" src="${esc(app.icon)}" alt="">` : `<div class="letter">${esc((app.name || app.repo)[0].toUpperCase())}</div>`;
+    const icon = app.icon ? `<img class="icon" src="${esc(app.icon)}" alt="">` : `<div class="letter" aria-hidden="true">${esc((app.name || app.repo)[0].toUpperCase())}</div>`;
     const tag = semverMax(tags || []);
     const noTopic = app.missingTopic ? ` · <b>add the ${TOPIC} topic</b>` : "";
     const tip = (pick) => mode === "run" ? "Starts this run on GitHub after you confirm." : mode === "blocked" ? "This token's account is not on the deploy list." : `Opens GitHub. In Run workflow pick ${pick}.`;
-    const btn = (key, cls, label, pick) => `<a class="btn ${cls}${flow.next === key ? " next" : ""}${mode === "blocked" ? " off" : ""}" href="${deployUrl}" target="_blank" rel="noopener" data-action="${key}" data-repo="${esc(app.repo)}" data-app="${esc(app.name || app.repo)}" data-version="${esc(flow.version)}"${mode === "blocked" ? ' aria-disabled="true"' : ""} title="${esc(tip(pick))}">${label}${flow.next === key ? ' <span class="tag">next</span>' : ""}</a>`;
-    const help = mode === "run" ? "Each button asks first, then starts the run on GitHub. Production still waits for your approval there."
+    const btn = (key, label, pick) => {
+      const cls = mode === "blocked" ? "off" : flow.next === key ? "primary" : "secondary";
+      return `<a class="rb ${cls}" href="${deployUrl}" target="_blank" rel="noopener" data-action="${key}" data-repo="${esc(app.repo)}" data-app="${esc(app.name || app.repo)}" data-version="${esc(flow.version)}"${mode === "blocked" ? ' aria-disabled="true" tabindex="-1"' : ""} title="${esc(tip(pick))}">${label}</a>`;
+    };
+    // The next step comes first and is the only filled button; the others stay as outlines.
+    const order = ["cut", "closed", "production"].sort((a, b) => (b === flow.next) - (a === flow.next));
+    const BTN = { cut: ["Cut release", "release-cut"], closed: ["Send to closed testing", "closed-testing"], production: ["Ship to production", "production"] };
+    const help = mode === "run" ? (flow.next === "production" ? "Production waits for your approval on GitHub after you start it." : "Each button asks first, then starts the run on GitHub. Production still waits for your approval there.")
       : mode === "blocked" ? "Buttons are off: the saved token's account is not on the deploy list."
-      : "Each opens GitHub's Run workflow for this app: pick release-cut, closed-testing or production there.";
+      : "Each button asks first, then opens GitHub's Run workflow for this app: pick release-cut, closed-testing or production there.";
     return `<article class="app" data-live="${flow.live ? 1 : 0}">
       <div class="head"><div class="who">${icon}<div><h3>${esc(app.name || app.repo)}</h3>
       <small>${esc(app.package || "")}${app.package ? " · " : ""}<a href="${repoUrl}" target="_blank" rel="noopener">${esc(app.repo)}</a>${tag ? " · latest tag " + esc(tag) : ""}${noTopic}</small></div></div>
@@ -288,9 +320,7 @@
       <div class="tracks">${TRACKS.map(([k, label]) => trackBox(label, best[k])).join("")}</div>
       ${flowBox(flow)}
       <div class="actions">
-        ${btn("cut", "ghost", "Cut release", "release-cut")}
-        ${btn("closed", "pm", "Deploy to closed testing", "closed-testing")}
-        ${btn("production", "mt", "Deploy to production", "production")}
+        ${order.map((k) => btn(k, BTN[k][0], BTN[k][1])).join("")}
         <small>${esc(help)}</small>
       </div></article>`;
   }
@@ -331,7 +361,7 @@
       pollTimer = setTimeout(() => load(true), POLL_MS);
     }
     deployers().then((names) => {
-      if (names.length) document.getElementById("deployers").textContent = "Can deploy: " + names.map((n) => "@" + n).join(", ") + " (edit .github/deployers.txt in this site's repo to change).";
+      if (names.length) document.getElementById("deployers").textContent = "Who can deploy: " + names.map((n) => "@" + n).join(", ") + ". Edit .github/deployers.txt in this site's repo to change it.";
     });
   }
 
@@ -362,11 +392,21 @@
   const tokenForget = document.getElementById("token-forget");
   const tokenBox = document.getElementById("token");
 
-  function showTokenState(state, message) {
+  const tokenTitle = document.getElementById("token-title");
+  const tokenMark = document.getElementById("token-mark");
+  const tokenPill = document.getElementById("token-pill");
+  const tokenSteps = document.getElementById("token-help-steps");
+  const MARK = { ok: "key", blocked: "warning", bad: "x", checking: "circle-notch", none: "key" };
+  function showTokenState(state, title, message) {
+    tokenTitle.textContent = title;
     tokenText.textContent = message;
     tokenBox.dataset.state = state;
+    tokenMark.innerHTML = svg(MARK[state] || "key", state === "checking" ? "spin" : "");
     tokenForm.hidden = state === "ok" || state === "blocked";
+    tokenSteps.hidden = tokenForm.hidden;
+    tokenPill.hidden = state !== "ok";
     tokenForget.hidden = !token;
+    tokenForget.className = "rb " + (state === "blocked" || state === "bad" ? "secondary" : "tertiary");
   }
 
   // Checks a token: whose it is, when it expires, and whether that account is on the deploy list.
@@ -381,7 +421,7 @@
     let until = "";
     if (expires) {
       const d = new Date(expires.replace(" UTC", "Z").replace(" ", "T").replace(/ ([+-]\d{2})(\d{2})$/, "$1:$2"));
-      until = isNaN(d) ? " · expires " + expires : " · expires " + d.toLocaleDateString(undefined, { dateStyle: "medium" });
+      until = " Expires " + (isNaN(d) ? expires : d.toLocaleDateString(undefined, { dateStyle: "medium" })) + ".";
     }
     return { ok: true, login: user.login, allowed, until };
   }
@@ -389,22 +429,22 @@
   async function applyToken() {
     if (!token) {
       mode = "link";
-      showTokenState("none", "Without a GitHub token, the buttons open GitHub's Run workflow page. Add a token to start runs here and follow them live.");
+      showTokenState("none", "Connect GitHub to run releases here", "Without a token the buttons open GitHub, and you start each run there. Add a token to start runs from this page and follow them live.");
       return;
     }
     const r = await checkToken(token).catch(() => ({ ok: false, message: "Could not reach GitHub to check the token." }));
     if (!r.ok) {
       mode = "link";
-      showTokenState("bad", r.message + " Until then the buttons open GitHub.");
+      showTokenState("bad", "The saved token doesn't work", r.message + " Until then the buttons open GitHub.");
       return;
     }
     if (!r.allowed) {
       mode = "blocked";
-      showTokenState("blocked", `Connected as @${r.login}${r.until}, but @${r.login} is not on the deploy list, so the buttons are off. Ask shyakdas to add you to .github/deployers.txt.`);
+      showTokenState("blocked", `Connected as @${r.login}`, `@${r.login} is not on the deploy list, so the buttons stay off. Ask shyakdas to add you to .github/deployers.txt, or use another token.`);
       return;
     }
     mode = "run";
-    showTokenState("ok", `Connected as @${r.login}${r.until}. The buttons start runs here and the page follows them live.`);
+    showTokenState("ok", `Connected as @${r.login}`, `Token saved in this browser only.${r.until} The buttons start runs here and the page follows them live.`);
   }
 
   tokenForm.addEventListener("submit", async (ev) => {
@@ -412,9 +452,9 @@
     const t = tokenInput.value.trim();
     if (!t) return;
     tokenInput.value = "";
-    showTokenState("checking", "Checking the token with GitHub…");
+    showTokenState("checking", "Checking the token", "Asking GitHub whose token this is…");
     const r = await checkToken(t).catch(() => ({ ok: false, message: "Could not reach GitHub to check the token." }));
-    if (!r.ok) { showTokenState("bad", r.message); return; }
+    if (!r.ok) { showTokenState("bad", "That token didn't work", r.message + " It was not saved."); return; }
     token = t;
     try { localStorage.setItem(TOKEN_KEY, t); } catch (_) {}
     await applyToken();
@@ -474,9 +514,9 @@
   const verInput = document.getElementById("confirm-version");
   const TRACK = { cut: "release-cut", closed: "closed-testing", production: "production" };
   const ASK = {
-    cut: (a) => [`Cut a release for ${a}?`, `It makes the next release branch, sets the version, opens the release PR and runs Regression. Nothing goes to Google Play.`, "", "Start release cut"],
-    closed: (a) => [`Deploy ${a} to closed testing?`, `It builds ${a} from the release branch (or cuts one first), runs Regression if needed, uploads it to your testers on Google Play and tags it.`, "", "Start closed testing"],
-    production: (a) => [`Deploy ${a} to production?`, `After you approve it on GitHub, the build your testers have now goes live to everyone on Google Play.`, "This reaches every user and can't be taken back from here.", "Yes, start production"],
+    cut: (a) => [`Cut a release for ${a}?`, `This makes the next release branch, sets the version, opens the release PR and runs Regression. Nothing goes to Google Play.`, "", "Start release cut"],
+    closed: (a) => [`Send ${a} to closed testing?`, `This builds ${a} from the release branch (or cuts one first), runs Regression if needed, uploads it to your testers on Google Play and tags it.`, "", "Start closed testing"],
+    production: (a, v) => [`Ship ${a}${v ? " " + v : ""} to production?`, `This promotes the build your testers have now to everyone on Google Play.`, "It reaches every user and can't be taken back from here.", "Yes, start production"],
   };
   let pending = null;
   list.addEventListener("click", (ev) => {
@@ -489,23 +529,42 @@
     }
     ev.preventDefault();
     const action = a.dataset.action;
-    const [title, body, warn, startLabel] = ASK[action](a.dataset.app);
+    const [title, body, warn, startLabel] = ASK[action](a.dataset.app, a.dataset.version);
     document.getElementById("confirm-title").textContent = title;
     document.getElementById("confirm-body").textContent = body;
-    const w = document.getElementById("confirm-warn");
-    w.textContent = warn;
-    w.hidden = !warn;
     verRow.hidden = !(mode === "run" && action !== "production");
     verInput.value = "";
-    document.getElementById("confirm-how").textContent = mode === "run"
-      ? (action === "production" ? "Continue starts the run now. GitHub then asks you to approve it before anything goes live." : "Continue starts the run on GitHub now.")
-      : `Continue opens GitHub. Nothing starts until you pick ${TRACK[action]} there and press Run workflow.`;
-    dlg.classList.toggle("danger", action === "production");
-    document.getElementById("confirm-go").textContent = mode === "run" ? startLabel : action === "production" ? "Yes, continue to GitHub" : "Continue to GitHub";
+    setVersionError("");
+    const how = mode === "run"
+      ? (action === "production" ? "GitHub will ask you to approve it before anything goes live. You can still stop it there." : "The run starts on GitHub right away. You can follow it from the card.")
+      : `This opens GitHub. Nothing starts until you pick ${TRACK[action]} there and press Run workflow.`;
+    document.getElementById("confirm-how").textContent = (warn ? warn + " " : "") + how;
+    document.getElementById("confirm-note").className = "callout" + (action === "production" ? " warn" : "");
+    document.getElementById("confirm-note-icon").innerHTML = svg(action === "production" ? "warning" : mode === "run" ? "arrows-clockwise" : "arrow-square-out");
+    const go = document.getElementById("confirm-go");
+    go.className = "rb " + (action === "production" ? "danger" : "primary");
+    go.textContent = mode === "run" ? startLabel : action === "production" ? "Yes, continue to GitHub" : "Continue to GitHub";
     pending = { href: a.href, repo: a.dataset.repo, app: a.dataset.app, action };
     dlg.returnValue = "";
     document.documentElement.classList.add("modal-open");
     dlg.showModal();
+  });
+  // The version is checked before the popup closes, so a typo can be fixed in place.
+  const VERSION_HELP = document.getElementById("confirm-version-help").textContent;
+  function setVersionError(msg) {
+    verRow.classList.toggle("invalid", !!msg);
+    verInput.setAttribute("aria-invalid", msg ? "true" : "false");
+    document.getElementById("confirm-version-help").textContent = msg || VERSION_HELP;
+  }
+  verInput.addEventListener("input", () => setVersionError(""));
+  document.getElementById("confirm-form").addEventListener("submit", (ev) => {
+    if (!ev.submitter || ev.submitter.value !== "go" || verRow.hidden) return;
+    const v = verInput.value.trim().replace(/^v/, "");
+    if (v && !/^\d+\.\d+\.\d+$/.test(v)) {
+      ev.preventDefault();
+      setVersionError("Use three numbers, like 1.2.0, or leave it blank.");
+      verInput.focus();
+    }
   });
   // A click on the dimmed area around the dialog (the dialog element itself, outside its form) cancels.
   dlg.addEventListener("click", (ev) => { if (ev.target === dlg) dlg.close("cancel"); });
@@ -526,6 +585,7 @@
     pollTimer = setTimeout(() => load(true), 4000);
   });
 
+  for (const el of document.querySelectorAll("[data-icon]")) el.outerHTML = svg(el.dataset.icon);
   document.getElementById("refresh").addEventListener("click", () => load(true));
   applyToken().finally(() => load(false));
 })();
