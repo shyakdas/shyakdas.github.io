@@ -37,6 +37,33 @@ main{padding:40px 0 80px}
 .actions small{color:var(--muted);font-size:13px}
 .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--gold) 25%,transparent);margin-left:6px;vertical-align:middle}
 .note{color:var(--muted);font-size:14px;margin-top:28px}
+.flow{margin-top:20px;border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.flow .fh{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.flow .fh b{font-size:16px}
+.flow .fh small{color:var(--muted);font-size:13px}
+.bar{height:6px;border-radius:999px;background:var(--line);margin:12px 0 14px;overflow:hidden}
+.bar span{display:block;height:100%;background:linear-gradient(90deg,var(--pm),var(--mt));border-radius:999px;transition:width .4s}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.steps li{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.steps li i{flex:none;width:12px;height:12px;border-radius:50%;margin-top:4px;border:2px solid var(--muted);box-sizing:border-box}
+.steps li b{display:block;font-size:14px}
+.steps li small{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.steps li.done i{background:#16a34a;border-color:#16a34a}
+.steps li.run i{background:var(--gold);border-color:var(--gold);animation:pulse 1s ease-in-out infinite alternate}
+.steps li.wait i{border-color:var(--gold)}
+.steps li.bad i{background:#dc2626;border-color:#dc2626}
+.steps li.bad small{color:#dc2626}
+.btn.next{outline:3px solid var(--gold);outline-offset:2px}
+dialog.confirm{border:1px solid var(--line);border-radius:var(--radius);padding:24px;max-width:440px;width:calc(100% - 32px);background:var(--surface);color:inherit;box-shadow:var(--shadow)}
+dialog.confirm::backdrop{background:rgba(10,10,20,.55)}
+dialog.confirm h3{margin:0 0 10px;font-size:20px}
+dialog.confirm p{margin:0 0 10px;color:var(--muted);font-size:15px}
+dialog.confirm .warn{color:#dc2626;font-weight:600}
+dialog.confirm.danger{border:2px solid #dc2626}
+dialog.confirm .row{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;flex-wrap:wrap}
+dialog.confirm button{cursor:pointer;font:inherit}
+dialog.confirm .go{background:var(--pm);color:#fff;border:0}
+dialog.confirm.danger .go{background:#dc2626}
 .err{color:#dc2626;font-weight:600;margin-top:24px}
 </style>
 </head>
@@ -45,13 +72,22 @@ main{padding:40px 0 80px}
 <main><div class="wrap">
 <div class="top">
 <div><h2>Releases</h2>
-<p>Every app repo with the <b>play-app</b> topic. Deploy opens the app's "Deploy to Google Play" workflow on GitHub: pick the track and press <b>Run workflow</b>. Only people on the deploy list can run it, and production waits for your approval.</p></div>
+<p>Every app repo with the <b>play-app</b> topic. <b>Cut release</b> makes the release branch and runs Regression without uploading. <b>Deploy to closed testing</b> ships that branch (or cuts one first). <b>Deploy to production</b> promotes what testers have. Each button opens the app's "Deploy to Google Play" workflow on GitHub: pick the matching track and press <b>Run workflow</b>. Only people on the deploy list can run it, and production waits for your approval.</p></div>
 <button class="btn refresh" id="refresh" type="button">Refresh</button>
 </div>
 <div class="list" id="list" aria-live="polite"><p class="note">Loading…</p></div>
 <p class="err" id="err" hidden></p>
 <p class="note" id="deployers"></p>
-<p class="note">Versions come from each repo's GitHub Releases, which the pipeline writes after every upload. Entries marked <span class="tag">before pipeline</span> were added by hand from the tags. Data is read from GitHub's public API with no key, which allows about 60 reads an hour.</p>
+<dialog class="confirm" id="confirm" aria-labelledby="confirm-title">
+<form method="dialog">
+<h3 id="confirm-title"></h3>
+<p id="confirm-body"></p>
+<p id="confirm-warn" class="warn" hidden></p>
+<p>Continue opens GitHub. Nothing starts until you pick the track there and press <b>Run workflow</b>.</p>
+<div class="row"><button class="btn" value="cancel" type="submit">Cancel</button><button class="btn go" value="go" type="submit" id="confirm-go">Continue to GitHub</button></div>
+</form>
+</dialog>
+<p class="note">Versions come from each repo's GitHub Releases, which the pipeline writes after every upload. Entries marked <span class="tag">before pipeline</span> were added by hand from the tags. Data is read from GitHub's public API with no key, which allows about 60 reads an hour (each app takes about 8), so the page keeps answers for 3 minutes unless you press Refresh.</p>
 </div></main>
 <script>
 (() => {
@@ -62,7 +98,8 @@ main{padding:40px 0 80px}
   // Cut Release flow. Only runs started with Run workflow count.
   const RELEASE_WORKFLOWS = [WORKFLOW, "cut-release.yml"];
   const TRACKS = [["closed-testing", "Closed testing"], ["production", "Production"]];
-  const CACHE_MS = 120000;
+  const CACHE_MS = 180000;
+  const REGRESSION = "regression.yml";
   const list = document.getElementById("list");
   const errBox = document.getElementById("err");
 
@@ -151,7 +188,7 @@ main{padding:40px 0 80px}
     const cls = running ? "run" : passed ? "ok" : "bad";
     const title = run.display_title && run.display_title !== run.name ? run.display_title : run.name || "Deploy";
     let word;
-    if (running) word = `${title}: running`;
+    if (running) word = run.status === "waiting" ? `${title}: waiting for approval` : `${title}: running`;
     else if (passed) word = `${title}: passed`;
     else if (run.conclusion === "cancelled") word = `${title}: cancelled`;
     else word = `${title}: failed${failure ? " at " + failure.text : ""}. Open the run`;
@@ -167,34 +204,162 @@ main{padding:40px 0 80px}
     return `<div class="track"><h4>${label}${seeded}</h4><div class="ver">${esc(rec.versionName)} <span>(${esc(rec.versionCode)})</span></div><div class="when">${esc(when(rec.publishedAt))}${by}${link}</div></div>`;
   }
 
+  const verParts = (v) => String(v || "").replace(/^v/, "").split(".").map((n) => parseInt(n, 10) || 0);
+  const verCmp = (a, b) => { const pa = verParts(a), pb = verParts(b); return pb[0] - pa[0] || pb[1] - pa[1] || (pb[2] || 0) - (pa[2] || 0); };
+  const inLine = (v, line) => String(v || "") === line || String(v || "").startsWith(line + ".");
+
+  // Jobs of the shared release workflow, matched to the stage of the progress tracker they belong to.
+  const JOB_STAGE = [
+    [/Cut the release branch/, 0],
+    [/Regression on the release branch|Release cut ready/, 1],
+    [/upload to closed testing/, 2],
+    [/Promote closed testing to production/, 4],
+  ];
+  const stageOf = (name) => { for (const [re, i] of JOB_STAGE) if (re.test(name || "")) return i; return -1; };
+
+  // The current release is the newest release/X.Y branch. Each stage is worked out from public data:
+  // the branch, the Regression run on it, the GitHub Releases the pipeline writes (or seed.json), the
+  // release PR, and the Deploy run in progress or the last one that failed.
+  async function progress(app, base, ctx, fresh) {
+    const { refs, pulls, tags, best, records, deployRun, repoUrl } = ctx;
+    const branches = (refs || []).map((r) => r.ref.replace("refs/heads/", "")).filter((b) => /^release\/\d+\.\d+$/.test(b));
+    branches.sort((a, b) => verCmp(a.slice(8), b.slice(8)));
+    const branch = branches[0] || "";
+    const line = branch.slice(8);
+
+    let jobs = [];
+    const live = deployRun && deployRun.status !== "completed";
+    const failed = deployRun && deployRun.status === "completed" && deployRun.conclusion === "failure";
+    if (live || failed) {
+      const data = await gh(`${base}/actions/runs/${deployRun.id}/jobs?per_page=50`, { optional: true, fresh }).catch(() => null);
+      jobs = (data && data.jobs) || [];
+    }
+    const activeJob = live ? jobs.find((j) => j.status !== "completed") : null;
+    const failedJob = failed ? jobs.find((j) => j.conclusion === "failure") : null;
+    // A Deploy run that is cutting a new branch right now starts a fresh tracker.
+    const fresh0 = activeJob && stageOf(activeJob.name) === 0;
+
+    const st = [
+      { name: "Branch cut", state: "todo", text: "Not cut yet" },
+      { name: "Regression", state: "todo", text: "Not run" },
+      { name: "Closed testing", state: "todo", text: "Not uploaded" },
+      { name: "Release PR merged", state: "todo", text: "No release PR" },
+      { name: "Production", state: "todo", text: "Not live" },
+    ];
+    let version = "";
+    let pr = null;
+    if (branch && !fresh0) {
+      st[0] = { ...st[0], state: "done", text: branch, url: `${repoUrl}/tree/${branch}` };
+      const lineTags = (tags || []).map((t) => t.name).filter((n) => new RegExp("^v" + line.replace(".", "\\.") + "\\.\\d+$").test(n)).sort(verCmp);
+      const closed = records.filter((r) => r.track === "closed-testing" && inLine(r.versionName, line))
+        .sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)))[0];
+      const prod = records.filter((r) => r.track === "production" && inLine(r.versionName, line))
+        .sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)))[0];
+      version = lineTags[0] ? lineTags[0].slice(1) : line + ".0";
+
+      const reg = await gh(`${base}/actions/workflows/${app.regression || REGRESSION}/runs?branch=${encodeURIComponent(branch)}&per_page=1`, { optional: true, fresh }).catch(() => null);
+      const rr = reg && (reg.workflow_runs || [])[0];
+      if (rr) {
+        const running = rr.status !== "completed";
+        st[1] = {
+          ...st[1],
+          state: running ? "run" : rr.conclusion === "success" ? "done" : rr.conclusion === "cancelled" ? "todo" : "bad",
+          text: running ? "Running" : rr.conclusion === "success" ? "Passed · " + when(rr.updated_at).split(" · ").pop() : rr.conclusion === "cancelled" ? "Cancelled" : "Failed",
+          url: rr.html_url,
+        };
+      }
+      if (closed) st[2] = { ...st[2], state: "done", text: `${closed.versionName} (${closed.versionCode}) · ${when(closed.publishedAt).split(" · ").pop()}`, url: closed.url };
+      else if (lineTags[0]) st[2] = { ...st[2], state: "done", text: "Tagged " + lineTags[0], url: `${repoUrl}/releases/tag/${lineTags[0]}` };
+
+      pr = (pulls || []).filter((p) => p.head && p.head.ref === branch).sort((a, b) => b.number - a.number)[0] || null;
+      if (pr) {
+        st[3] = pr.merged_at
+          ? { ...st[3], state: "done", text: `#${pr.number} merged · ${when(pr.merged_at).split(" · ").pop()}`, url: pr.html_url }
+          : pr.state === "open"
+            ? { ...st[3], state: "wait", text: `#${pr.number} open: merge it once this version is out`, url: pr.html_url }
+            : { ...st[3], state: "todo", text: `#${pr.number} closed without merging`, url: pr.html_url };
+      }
+      if (prod) st[4] = { ...st[4], state: "done", text: `${prod.versionName} (${prod.versionCode}) · ${when(prod.publishedAt).split(" · ").pop()}`, url: prod.url };
+    }
+
+    // Overlay the Deploy run that is going on now, or the last one if it failed after this branch was cut.
+    if (activeJob) {
+      const i = stageOf(activeJob.name);
+      if (i >= 0) {
+        const approval = i === 4 && (deployRun.status === "waiting" || activeJob.status === "waiting");
+        st[i] = { ...st[i], state: approval ? "wait" : "run", text: approval ? "Waiting for your approval" : "Running now", url: activeJob.html_url || deployRun.html_url };
+      }
+    } else if (failedJob) {
+      const i = stageOf(failedJob.name);
+      const since = pr ? Date.parse(pr.created_at) - 3600e3 : 0;
+      if (i >= 0 && st[i].state !== "done" && Date.parse(deployRun.created_at) >= since) {
+        const step = (failedJob.steps || []).find((x) => x.conclusion === "failure");
+        st[i] = { ...st[i], state: "bad", text: "Failed" + (step ? " at " + step.name : ""), url: failedJob.html_url || deployRun.html_url };
+      }
+    }
+
+    // What to press next.
+    let next = "cut";
+    if (live) next = "";
+    else if (branch && !fresh0) {
+      if (st[4].state === "done") next = "cut";
+      else if (st[2].state === "done") next = "production";
+      else next = "closed";
+    }
+    return { st, branch: fresh0 ? "" : branch, version, next, live };
+  }
+
+  function flowBox(p) {
+    const done = p.st.filter((x) => x.state === "done").length;
+    const title = p.branch ? `Release ${esc(p.version)} <small>on ${esc(p.branch)}</small>` : p.live ? "New release <small>cutting the branch now</small>" : "No release in progress";
+    const hint = p.live ? "A run is going on. Refresh to follow it."
+      : p.next === "closed" ? "Next: Deploy to closed testing ships this branch."
+      : p.next === "production" ? "Next: Deploy to production, after testers are happy."
+      : "Next: Cut release starts the next version.";
+    const steps = p.st.map((x) => {
+      const text = x.url ? `<a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">${esc(x.text)}</a>` : esc(x.text);
+      return `<li class="${x.state}"><i aria-hidden="true"></i><div><b>${esc(x.name)}</b><small>${text}</small></div></li>`;
+    }).join("");
+    return `<section class="flow" aria-label="Current release"><div class="fh"><b>${title}</b><small>${done} of 5 done · ${esc(hint)}</small></div>
+      <div class="bar"><span style="width:${Math.round((done / 5) * 100)}%"></span></div><ol class="steps">${steps}</ol></section>`;
+  }
+
   async function loadApp(app, fresh) {
     const base = `repos/${OWNER}/${app.repo}`;
-    const [releases, tags, ...runLists] = await Promise.all([
+    const [releases, tags, refs, pulls, ...runLists] = await Promise.all([
       gh(`${base}/releases?per_page=30`, { optional: true, fresh }),
       gh(`${base}/tags?per_page=100`, { optional: true, fresh }),
+      gh(`${base}/git/matching-refs/heads/release`, { optional: true, fresh }),
+      gh(`${base}/pulls?state=all&per_page=30`, { optional: true, fresh }),
       ...RELEASE_WORKFLOWS.map((wf) => gh(`${base}/actions/workflows/${wf}/runs?event=workflow_dispatch&per_page=1`, { optional: true, fresh })),
     ]);
     const found = runLists.filter((r) => r !== null);
     const runs = found.length ? { workflow_runs: found.flatMap((r) => r.workflow_runs || []).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))) } : null;
     const seeded = (app.releases || []).map((r) => ({ ...r, seeded: true }));
-    const best = latestPerTrack([...seeded, ...recordsFrom(releases)]);
+    const records = [...seeded, ...recordsFrom(releases)];
+    const best = latestPerTrack(records);
     const run = runs === null ? null : (runs.workflow_runs || [])[0];
+    const deployRun = runLists[0] && (runLists[0].workflow_runs || [])[0];
     const failure = run && run.status === "completed" && run.conclusion !== "success" && run.conclusion !== "cancelled"
       ? await failedAt(base, run, fresh) : null;
     const repoUrl = `https://github.com/${OWNER}/${app.repo}`;
     const deployUrl = `${repoUrl}/actions/workflows/${WORKFLOW}`;
+    const flow = await progress(app, base, { refs, pulls, tags, best, records, deployRun, repoUrl }, fresh);
     const icon = app.icon ? `<img class="icon" src="${esc(app.icon)}" alt="">` : `<div class="letter">${esc((app.name || app.repo)[0].toUpperCase())}</div>`;
     const tag = semverMax(tags || []);
     const noTopic = app.missingTopic ? ` · <b>add the ${TOPIC} topic</b>` : "";
+    const btn = (key, cls, label, pick) => `<a class="btn ${cls}${flow.next === key ? " next" : ""}" href="${deployUrl}" target="_blank" rel="noopener" data-action="${key}" data-app="${esc(app.name || app.repo)}" data-version="${esc(flow.version)}" title="Opens GitHub. In Run workflow pick ${pick}.">${label}${flow.next === key ? ' <span class="tag">next</span>' : ""}</a>`;
     return `<article class="app">
       <div class="head"><div class="who">${icon}<div><h3>${esc(app.name || app.repo)}</h3>
       <small>${esc(app.package || "")}${app.package ? " · " : ""}<a href="${repoUrl}" target="_blank" rel="noopener">${esc(app.repo)}</a>${tag ? " · latest tag " + esc(tag) : ""}${noTopic}</small></div></div>
       ${runBadge(run, failure)}</div>
       <div class="tracks">${TRACKS.map(([k, label]) => trackBox(label, best[k])).join("")}</div>
+      ${flowBox(flow)}
       <div class="actions">
-        <a class="btn pm" href="${deployUrl}" target="_blank" rel="noopener">Deploy to closed testing</a>
-        <a class="btn mt" href="${deployUrl}" target="_blank" rel="noopener">Deploy to production</a>
-        <small>Opens GitHub: choose the track in Run workflow.</small>
+        ${btn("cut", "ghost", "Cut release", "release-cut")}
+        ${btn("closed", "pm", "Deploy to closed testing", "closed-testing")}
+        ${btn("production", "mt", "Deploy to production", "production")}
+        <small>Each opens GitHub's Run workflow for this app: pick release-cut, closed-testing or production there.</small>
       </div></article>`;
   }
 
@@ -227,6 +392,35 @@ main{padding:40px 0 80px}
         if (names.length) document.getElementById("deployers").textContent = "Can deploy: " + names.map((n) => "@" + n).join(", ") + " (edit .github/deployers.txt in this site's repo to change).";
       }).catch(() => {});
   }
+
+  // Every action button asks first, in a dialog that names the app and what the run will do.
+  const dlg = document.getElementById("confirm");
+  const ASK = {
+    cut: (a) => [`Cut a release for ${a}?`, `Pick release-cut in Run workflow. It makes the next release branch, sets the version, opens the release PR and runs Regression. Nothing goes to Google Play.`, ""],
+    closed: (a, v) => [`Deploy ${a} to closed testing?`, `Pick closed-testing in Run workflow. It builds ${a}${v ? " " + v : ""} from the release branch and uploads it to your testers on Google Play, then tags it.`, ""],
+    production: (a) => [`Deploy ${a} to production?`, `Pick production in Run workflow. After you approve it on GitHub, the build your testers have now goes live to everyone on Google Play.`, "This reaches every user and can't be taken back from here."],
+  };
+  let pending = "";
+  list.addEventListener("click", (ev) => {
+    const a = ev.target.closest("a[data-action]");
+    if (!a || typeof dlg.showModal !== "function") return;
+    ev.preventDefault();
+    const [title, body, warn] = ASK[a.dataset.action](a.dataset.app, a.dataset.action === "closed" ? "" : a.dataset.version);
+    document.getElementById("confirm-title").textContent = title;
+    document.getElementById("confirm-body").textContent = body;
+    const w = document.getElementById("confirm-warn");
+    w.textContent = warn;
+    w.hidden = !warn;
+    dlg.classList.toggle("danger", a.dataset.action === "production");
+    document.getElementById("confirm-go").textContent = a.dataset.action === "production" ? "Yes, continue to GitHub" : "Continue to GitHub";
+    pending = a.href;
+    dlg.returnValue = "";
+    dlg.showModal();
+  });
+  dlg.addEventListener("close", () => {
+    if (dlg.returnValue === "go" && pending) window.open(pending, "_blank", "noopener");
+    pending = "";
+  });
 
   document.getElementById("refresh").addEventListener("click", () => load(true));
   load(false);
