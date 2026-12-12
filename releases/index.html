@@ -145,7 +145,7 @@ main{padding:40px 0 80px}
     const [releases, tags, runs] = await Promise.all([
       gh(`${base}/releases?per_page=30`, { optional: true, fresh }),
       gh(`${base}/tags?per_page=100`, { optional: true, fresh }),
-      gh(`${base}/actions/workflows/${WORKFLOW}/runs?per_page=1`, { optional: true, fresh }),
+      gh(`${base}/actions/workflows/${WORKFLOW}/runs?event=workflow_dispatch&per_page=1`, { optional: true, fresh }),
     ]);
     const seeded = (app.releases || []).map((r) => ({ ...r, seeded: true }));
     const best = latestPerTrack([...seeded, ...recordsFrom(releases)]);
