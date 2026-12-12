@@ -15,3 +15,30 @@ The site at `https://shyakdas.github.io` presents Picmorrow (`/picmorrow/`) and 
 It is plain HTML and CSS with no build step: `index.html`, `picmorrow/index.html`, `moneytrack/index.html`
 and `assets/` (shared `site.css`, store screenshots, icons and promo videos). MoneyTrack's privacy policy
 stays at `/moneytrack-expense-tracker/privacy-policy.html`, served from that repo's own Pages.
+
+## Release hub
+
+This repo also holds the release setup shared by every Android app of shyakdas:
+
+- `.github/workflows/android-release.yml`: the reusable release workflow. Each app repo has a small
+  `deploy.yml` ("Deploy to Google Play") that calls it with the app's package name and Gradle task.
+  Closed testing cuts `release/X.Y` from `main`, runs the app's Regression workflow, builds the
+  signed bundle, uploads it to the closed testing track, tags `vX.Y.Z` and writes a GitHub Release.
+  Production waits for approval in the app repo's `production` environment, then promotes the build
+  that is in closed testing to production.
+- `.github/scripts/play_publisher.py`: the small Google Play API helper it uses (next free
+  versionCode, promote to production).
+- `.github/deployers.txt`: GitHub usernames allowed to deploy. Add or remove a line to change it.
+- `releases/`: the unlisted dashboard at `/releases/` (noindex, kept out of `robots.txt`, not linked
+  from other pages). It reads only GitHub's public API, so it holds no keys. `releases/seed.json` has
+  the releases made before the pipeline.
+
+### Add a new app
+
+1. Copy `deploy.yml` from MoneyTrack into the new repo's `.github/workflows/` and change the
+   `with:` values (name, package, Gradle task, bundle path). The app must read `-PversionCode` and
+   `-PversionName` in its `build.gradle.kts`, and its first upload must be done by hand in Play Console.
+2. Add the repo secrets: `PLAY_SERVICE_ACCOUNT_JSON` (the same key for every app) and the app's own
+   `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`.
+3. Create the `production` environment with yourself as required reviewer.
+4. Add the `play-app` topic to the repo. It then shows up on `/releases/`.

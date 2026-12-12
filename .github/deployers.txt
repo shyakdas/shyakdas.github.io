@@ -1,0 +1,4 @@
+# GitHub usernames allowed to run "Deploy to Google Play" in any app repo, one per line.
+# The shared release workflow reads this file from main on every run, so a change here takes effect
+# on the next run. Production deploys also wait for shyakdas to approve them.
+shyakdas

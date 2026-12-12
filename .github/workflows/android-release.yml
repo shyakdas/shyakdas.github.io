@@ -1,0 +1,569 @@
+# Copyright (c) 2026 shyakdas
+
+name: Android release (shared)
+
+# The one release pipeline for every Android app of shyakdas. It never runs on its own: each app has
+# a small "Deploy to Google Play" workflow (deploy.yml) that calls it, and the releases dashboard
+# (/releases/ on this site) opens that workflow's Run page.
+#
+#  closed-testing:
+#    1. checks the person who pressed Run is on .github/deployers.txt in this repo,
+#    2. makes release/X.Y from main (or reuses it for a patch like X.Y.1), sets the version and
+#       drafts the Play "What's new" text, pushes the branch and opens a release PR into main,
+#    3. runs the app's Regression workflow on the branch and waits for its report to pass,
+#    4. builds the signed bundle with the next free versionCode on Play, checks it, uploads it to
+#       the closed testing track,
+#    5. tags vX.Y.Z and records it as a GitHub Release (version, versionCode, track, time) for the
+#       dashboard.
+#  production:
+#    1. the same allow-list check, plus a check that the app repo's "production" environment has a
+#       required reviewer,
+#    2. waits for that approval,
+#    3. promotes the build that is in closed testing now to production (no rebuild, so production
+#       gets exactly what testers had) and records it on its GitHub Release.
+#
+# Any failure fails the run with a titled error, GitHub emails whoever pressed Run, and the dashboard
+# shows the failed run with a link to it.
+on:
+  workflow_call:
+    inputs:
+      track:
+        description: closed-testing or production
+        type: string
+        required: true
+      version:
+        description: Version for closed testing, like 1.2.0. Blank means the next minor version.
+        type: string
+        default: ""
+      app-name:
+        description: Name shown in release titles, like MoneyTrack
+        type: string
+        required: true
+      package-name:
+        description: Play package name, like io.github.shyakdas.moneytrack
+        type: string
+        required: true
+      gradle-task:
+        description: Gradle task (and flags) that builds the signed release bundle
+        type: string
+        required: true
+      bundle-path:
+        description: Path of the .aab the Gradle task writes
+        type: string
+        required: true
+      mapping-path:
+        description: Path of the R8 mapping file, if any
+        type: string
+        default: ""
+      bump-command:
+        description: Shell command that writes $VERSION into the repo (for example the iOS version). Optional.
+        type: string
+        default: ""
+      regression-workflow:
+        description: Workflow file run on the release branch before building. Blank skips it.
+        type: string
+        default: regression.yml
+      regression-job:
+        description: Name of the job in that workflow whose success counts as a pass
+        type: string
+        default: Regression report
+      closed-track:
+        description: Play track used for closed testing
+        type: string
+        default: alpha
+      java-version:
+        type: string
+        default: "21"
+
+env:
+  HUB_REPO: shyakdas/shyakdas.github.io
+
+jobs:
+  authorize:
+    name: Check who is deploying
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Check the deploy allow-list and settings
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ACTOR: ${{ github.triggering_actor }}
+          TRACK: ${{ inputs.track }}
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          case "$TRACK" in
+            closed-testing|production) ;;
+            *) echo "::error title=Unknown track::Track must be closed-testing or production, got '$TRACK'."; exit 1 ;;
+          esac
+          if [ "$REF" != "refs/heads/main" ]; then
+            echo "::error title=Run from main::Run Deploy from the main branch (this run used $REF)."
+            exit 1
+          fi
+
+          if ! list=$(gh api -H "Accept: application/vnd.github.raw" \
+              "repos/$HUB_REPO/contents/.github/deployers.txt?ref=main"); then
+            echo "::error title=Allow-list unreadable::Could not read .github/deployers.txt in $HUB_REPO, so nobody can deploy."
+            exit 1
+          fi
+          me=$(printf '%s' "$ACTOR" | tr '[:upper:]' '[:lower:]')
+          if ! printf '%s\n' "$list" | sed -e 's/#.*//' -e 's/[[:space:]]//g' | tr '[:upper:]' '[:lower:]' \
+              | grep -qxF -- "$me"; then
+            echo "::error title=Not allowed to deploy::@$ACTOR is not on the deploy allow-list. Ask shyakdas to add your GitHub username to .github/deployers.txt in $HUB_REPO."
+            exit 1
+          fi
+          echo "@$ACTOR is allowed to deploy."
+
+          if [ "$TRACK" = "production" ]; then
+            rules=$(gh api "repos/$REPO/environments/production" \
+              --jq '[.protection_rules[]?.type] | join(",")' 2>/dev/null || true)
+            if [[ "$rules" != *required_reviewers* ]]; then
+              echo "::error title=Production needs an approver::Create the 'production' environment in $REPO (Settings > Environments) with shyakdas as required reviewer before deploying to production."
+              exit 1
+            fi
+          fi
+
+  prepare:
+    name: Cut the release branch
+    needs: authorize
+    if: inputs.track == 'closed-testing'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      branch: ${{ steps.version.outputs.branch }}
+      sha: ${{ steps.push.outputs.sha }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Work out the version
+        id: version
+        env:
+          VERSION_INPUT: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          latest=$(git tag -l 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1 || true)
+          version="${VERSION_INPUT#v}"
+          if [ -z "$version" ]; then
+            if [ -z "$latest" ]; then
+              echo "::error title=No version yet::This repo has no vX.Y.Z tag. Run Deploy again with a version like 1.0.0."
+              exit 1
+            fi
+            IFS=. read -r major minor _ <<< "${latest#v}"
+            version="$major.$((minor + 1)).0"
+            echo "Latest tag is $latest, so this release is $version."
+          fi
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error title=Bad version::Version must look like 1.2.0, got '$VERSION_INPUT'."
+            exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/v$version" > /dev/null; then
+            echo "::error title=Version taken::Tag v$version already exists. Pick the next version."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "branch=release/${version%.*}" >> "$GITHUB_OUTPUT"
+
+      - name: Create or reuse the release branch
+        env:
+          BRANCH: ${{ steps.version.outputs.branch }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin "$BRANCH" > /dev/null; then
+            echo "Reusing $BRANCH for a patch release."
+            git checkout -B "$BRANCH" "origin/$BRANCH"
+          else
+            git checkout -b "$BRANCH"
+          fi
+
+      - name: Set the version and draft release notes
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          BUMP_COMMAND: ${{ inputs.bump-command }}
+        run: |
+          set -euo pipefail
+          if [ -n "$BUMP_COMMAND" ]; then
+            bash -c "$BUMP_COMMAND"
+          fi
+          notes_dir=fastlane/metadata/android/en-US/changelogs
+          mkdir -p "$notes_dir"
+          if [ -f scripts/release_notes.py ]; then
+            python3 scripts/release_notes.py --version "$VERSION" \
+              --play-out "$notes_dir/default.txt" --markdown-out "$RUNNER_TEMP/notes.md"
+          else
+            last=$(git describe --tags --abbrev=0 --match 'v*' 2> /dev/null || true)
+            range="${last:+$last..}HEAD"
+            git log --no-merges --format='- %s' "$range" | head -50 > "$RUNNER_TEMP/notes.md"
+            { git log --no-merges --format='%s' "$range" | grep -E '^(feat|fix)' | sed -E 's/^[a-z]+(\([^)]*\))?!?: */• /' || true; } \
+              | head -c 480 > "$notes_dir/default.txt"
+            [ -s "$notes_dir/default.txt" ] || echo "Bug fixes and improvements." > "$notes_dir/default.txt"
+          fi
+          git add -u
+          git add "$notes_dir"
+          if git diff --cached --quiet; then
+            echo "Version and notes already up to date."
+          else
+            git commit -m "chore(release): prepare v$VERSION"
+          fi
+
+      - name: Push the branch
+        id: push
+        env:
+          BRANCH: ${{ steps.version.outputs.branch }}
+        run: |
+          git push origin "$BRANCH"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Open the release PR
+        env:
+          BRANCH: ${{ steps.version.outputs.branch }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          owner="${REPO%%/*}"
+          number=$(gh api "repos/$REPO/pulls?state=open&head=$owner:$BRANCH" --jq '.[0].number // empty')
+          if [ -z "$number" ]; then
+            if ! gh api "repos/$REPO/pulls" -f title="chore(release): prepare v$VERSION" \
+                -f head="$BRANCH" -f base=main -F body=@"$RUNNER_TEMP/notes.md" > /dev/null; then
+              echo "::warning title=No release PR::Could not open the release PR. Turn on Settings > Actions > General > Allow GitHub Actions to create and approve pull requests. The release itself goes on."
+            fi
+          else
+            gh api "repos/$REPO/issues/$number/comments" -F body=@"$RUNNER_TEMP/notes.md" > /dev/null || true
+          fi
+
+  regression:
+    name: Regression on the release branch
+    needs: prepare
+    if: inputs.regression-workflow != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      actions: write
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      WORKFLOW: ${{ inputs.regression-workflow }}
+      JOB: ${{ inputs.regression-job }}
+      BRANCH: ${{ needs.prepare.outputs.branch }}
+      SHA: ${{ needs.prepare.outputs.sha }}
+    steps:
+      - name: Run Regression and wait for it
+        run: |
+          set -euo pipefail
+          report() {
+            gh api "repos/$REPO/actions/runs/$1/jobs?per_page=100" \
+              --jq "[.jobs[] | select(.name == \"$JOB\") | .conclusion][0] // \"\""
+          }
+          for run in $(gh api "repos/$REPO/actions/workflows/$WORKFLOW/runs?head_sha=$SHA&status=completed&per_page=20" \
+              --jq '.workflow_runs[].id'); do
+            if [ "$(report "$run")" = "success" ]; then
+              echo "Regression already passed for ${SHA:0:7} in run $run."
+              exit 0
+            fi
+          done
+
+          since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          gh api -X POST "repos/$REPO/actions/workflows/$WORKFLOW/dispatches" -f ref="$BRANCH"
+          run=""
+          for _ in $(seq 1 40); do
+            sleep 15
+            run=$(gh api "repos/$REPO/actions/workflows/$WORKFLOW/runs?branch=$BRANCH&event=workflow_dispatch&created=%3E%3D$since&per_page=5" \
+              --jq "[.workflow_runs[] | select(.head_sha == \"$SHA\")][0].id // \"\"")
+            [ -n "$run" ] && break
+          done
+          if [ -z "$run" ]; then
+            echo "::error title=Regression did not start::$WORKFLOW did not start on $BRANCH."
+            exit 1
+          fi
+          url="${{ github.server_url }}/$REPO/actions/runs/$run"
+          echo "Regression run: $url"
+          echo "Regression run: $url" >> "$GITHUB_STEP_SUMMARY"
+          while [ "$(gh api "repos/$REPO/actions/runs/$run" --jq .status)" != "completed" ]; do
+            sleep 60
+          done
+          if [ "$(report "$run")" != "success" ]; then
+            echo "::error title=Regression failed::Regression did not pass on $BRANCH. Nothing was uploaded or tagged. Fix it on the branch and run Deploy again with the same version. Report: $url"
+            exit 1
+          fi
+          echo "Regression passed."
+
+  closed-testing:
+    name: Build and upload to closed testing
+    needs: [prepare, regression]
+    if: >-
+      always() && inputs.track == 'closed-testing' && needs.prepare.result == 'success'
+      && (needs.regression.result == 'success' || needs.regression.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      SHA: ${{ needs.prepare.outputs.sha }}
+      PACKAGE: ${{ inputs.package-name }}
+      AAB: ${{ inputs.bundle-path }}
+      MAPPING: ${{ inputs.mapping-path }}
+      PLAY_TRACK: ${{ inputs.closed-track }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+
+      - name: Get the release tools
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.HUB_REPO }}
+          ref: main
+          path: .release-hub
+          sparse-checkout: .github/scripts
+
+      - name: Check secrets
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          missing=""
+          for name in RELEASE_KEYSTORE_BASE64 RELEASE_KEYSTORE_PASSWORD RELEASE_KEY_ALIAS \
+            RELEASE_KEY_PASSWORD PLAY_SERVICE_ACCOUNT_JSON; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error title=Missing secrets::Add these repo secrets:$missing"
+            exit 1
+          fi
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Find the next versionCode on Play
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          pip install --quiet google-auth requests
+          python3 .release-hub/.github/scripts/play_publisher.py next-code --package "$PACKAGE" \
+            --out "$RUNNER_TEMP/code.txt"
+          code=$(cat "$RUNNER_TEMP/code.txt")
+          echo "VERSION_CODE=$code" >> "$GITHUB_ENV"
+          echo "Building $PACKAGE $VERSION ($code) for the $PLAY_TRACK track." >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ inputs.java-version }}
+
+      - name: Cache Gradle
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-release-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/*.toml') }}
+
+      - name: Decode the release keystore
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+
+      - name: Build the signed bundle
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          FIREBASE_CONFIG_RELEASE: ${{ secrets.FIREBASE_CONFIG_RELEASE }}
+          GRADLE_TASK: ${{ inputs.gradle-task }}
+        run: |
+          chmod +x ./gradlew
+          # shellcheck disable=SC2086
+          ./gradlew $GRADLE_TASK -PversionCode="$VERSION_CODE" -PversionName="$VERSION"
+
+      - name: Check the bundle's id, version and signing key
+        env:
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/bundletool.jar" \
+            https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+          manifest=$(java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle "$AAB")
+          echo "$manifest" | grep -oE '(package|android:versionCode|android:versionName)="[^"]*"' | sort -u
+          for want in "package=\"$PACKAGE\"" "android:versionCode=\"$VERSION_CODE\"" "android:versionName=\"$VERSION\""; do
+            if ! echo "$manifest" | grep -qF "$want"; then
+              echo "::error title=Wrong bundle::The bundle does not have $want. Check that the app reads -PversionCode and -PversionName."
+              exit 1
+            fi
+          done
+          bundle_sha=$(keytool -printcert -jarfile "$AAB" | grep -m1 'SHA256:' | awk '{print $2}')
+          key_sha=$(keytool -list -v -keystore "$RUNNER_TEMP/release.keystore" -storetype PKCS12 \
+            -storepass "$RELEASE_KEYSTORE_PASSWORD" -alias "$RELEASE_KEY_ALIAS" | grep -m1 'SHA256:' | awk '{print $2}')
+          if [ -z "$bundle_sha" ] || [ "$bundle_sha" != "$key_sha" ]; then
+            echo "::error title=Wrong signing key::The bundle is not signed with the release key."
+            exit 1
+          fi
+          echo "Signed with the release key."
+
+      - name: Prepare the release notes
+        run: |
+          mkdir -p "$RUNNER_TEMP/whatsnew"
+          notes=fastlane/metadata/android/en-US/changelogs/default.txt
+          if [ -s "$notes" ]; then
+            head -c 500 "$notes" > "$RUNNER_TEMP/whatsnew/whatsnew-en-US"
+          else
+            echo "Bug fixes and improvements." > "$RUNNER_TEMP/whatsnew/whatsnew-en-US"
+          fi
+
+      - name: Upload to Google Play
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: ${{ env.PACKAGE }}
+          releaseFiles: ${{ env.AAB }}
+          track: ${{ env.PLAY_TRACK }}
+          status: completed
+          releaseName: ${{ env.VERSION }} (${{ env.VERSION_CODE }})
+          whatsNewDirectory: ${{ runner.temp }}/whatsnew
+          mappingFile: ${{ env.MAPPING }}
+
+      - name: Tag and record the release
+        env:
+          APP: ${{ inputs.app-name }}
+          ACTOR: ${{ github.triggering_actor }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/git/refs" -f ref="refs/tags/v$VERSION" -f sha="$SHA" > /dev/null
+          now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          meta=$(jq -nc --arg v "$VERSION" --argjson c "$VERSION_CODE" --arg t "$PLAY_TRACK" \
+            --arg at "$now" --arg run "$RUN_URL" --arg by "$ACTOR" \
+            '{track:"closed-testing",playTrack:$t,versionName:$v,versionCode:$c,publishedAt:$at,run:$run,by:$by}')
+          {
+            echo "**$APP $VERSION** (versionCode $VERSION_CODE) is in closed testing on Google Play."
+            echo ""
+            echo "What's new:"
+            echo ""
+            cat "$RUNNER_TEMP/whatsnew/whatsnew-en-US"
+            echo ""
+            echo ""
+            echo "<!-- play-release: $meta -->"
+          } > "$RUNNER_TEMP/release.md"
+          gh api "repos/$REPO/releases" -f tag_name="v$VERSION" -f name="$APP $VERSION" \
+            -F body=@"$RUNNER_TEMP/release.md" -F prerelease=true > /dev/null
+          {
+            echo "### $APP $VERSION ($VERSION_CODE) is in closed testing"
+            echo ""
+            echo "Tagged v$VERSION. Merge the release PR into main when you are happy with it."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the bundle
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: play-bundle-${{ env.VERSION }}
+          path: ${{ env.AAB }}
+          if-no-files-found: ignore
+          retention-days: 30
+
+  production:
+    name: Promote closed testing to production (needs approval)
+    needs: authorize
+    if: inputs.track == 'production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The app repo's "production" environment has shyakdas as required reviewer, so this job waits for
+    # that approval. The authorize job already failed the run if the reviewer was missing.
+    environment: production
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PACKAGE: ${{ inputs.package-name }}
+    steps:
+      - name: Get the release tools
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.HUB_REPO }}
+          ref: main
+          path: .release-hub
+          sparse-checkout: .github/scripts
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Promote to production
+        id: promote
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          FROM: ${{ inputs.closed-track }}
+        run: |
+          set -euo pipefail
+          pip install --quiet google-auth requests
+          python3 .release-hub/.github/scripts/play_publisher.py promote \
+            --package "$PACKAGE" --from-track "$FROM" --to-track production --out "$RUNNER_TEMP/promote.json"
+          result=$(cat "$RUNNER_TEMP/promote.json")
+          echo "$result"
+          echo "code=$(jq -r .versionCode <<< "$result")" >> "$GITHUB_OUTPUT"
+          echo "name=$(jq -r .name <<< "$result")" >> "$GITHUB_OUTPUT"
+          echo "already=$(jq -r .already <<< "$result")" >> "$GITHUB_OUTPUT"
+
+      - name: Record it on the GitHub Release
+        env:
+          APP: ${{ inputs.app-name }}
+          CODE: ${{ steps.promote.outputs.code }}
+          NAME: ${{ steps.promote.outputs.name }}
+          ALREADY: ${{ steps.promote.outputs.already }}
+          ACTOR: ${{ github.triggering_actor }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          if [ "$ALREADY" = "true" ]; then
+            echo "### $NAME was already in production" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # Pipeline releases are named "1.2.0 (10203)"; Play Console names hand uploads "1 (1.0)".
+          if [[ "$NAME" =~ ^[0-9]+\ \(([0-9.]+)\)$ ]]; then version="${BASH_REMATCH[1]}"; else version="${NAME%% *}"; fi
+          if [[ "$version" =~ ^[0-9]+\.[0-9]+$ ]]; then version="$version.0"; fi
+          now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          meta=$(jq -nc --arg v "$version" --argjson c "$CODE" --arg at "$now" --arg run "$RUN_URL" --arg by "$ACTOR" \
+            '{track:"production",playTrack:"production",versionName:$v,versionCode:$c,publishedAt:$at,run:$run,by:$by}')
+          release=$(gh api "repos/$REPO/releases?per_page=50" \
+            --jq "[.[] | select((.body // \"\") | contains(\"\\\"versionCode\\\":$CODE,\"))][0] // empty")
+          if [ -z "$release" ] && gh api "repos/$REPO/releases/tags/v$version" > "$RUNNER_TEMP/r.json" 2> /dev/null; then
+            release=$(cat "$RUNNER_TEMP/r.json")
+          fi
+          if [ -n "$release" ]; then
+            id=$(jq -r .id <<< "$release")
+            jq -r '.body // ""' <<< "$release" > "$RUNNER_TEMP/release.md"
+            printf '\n**In production** since %s.\n\n<!-- play-release: %s -->\n' "$now" "$meta" >> "$RUNNER_TEMP/release.md"
+            gh api -X PATCH "repos/$REPO/releases/$id" -F body=@"$RUNNER_TEMP/release.md" \
+              -F prerelease=false -f make_latest=true > /dev/null
+          elif gh api "repos/$REPO/git/ref/tags/v$version" > /dev/null 2>&1; then
+            printf '**%s %s** (versionCode %s) is in production on Google Play.\n\n<!-- play-release: %s -->\n' \
+              "$APP" "$version" "$CODE" "$meta" > "$RUNNER_TEMP/release.md"
+            gh api "repos/$REPO/releases" -f tag_name="v$version" -f name="$APP $version" \
+              -F body=@"$RUNNER_TEMP/release.md" > /dev/null
+          else
+            echo "::warning title=Not recorded::Promoted $NAME, but there is no v$version tag or GitHub Release to record it on, so the dashboard will not show it."
+          fi
+          echo "### $APP $NAME is in production" >> "$GITHUB_STEP_SUMMARY"

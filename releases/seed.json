@@ -1,0 +1,23 @@
+{
+  "note": "Releases made before the Deploy pipeline existed, taken from the tags and Play Console. The dashboard shows them until the pipeline records a newer release for the same track.",
+  "apps": [
+    {
+      "repo": "Picmorrow-Photo-Tasks",
+      "name": "Picmorrow",
+      "package": "com.picmorrow",
+      "icon": "../assets/picmorrow/icon.png",
+      "releases": [
+        { "track": "closed-testing", "versionName": "1.1.0", "versionCode": 101, "publishedAt": "2026-12-11T16:05:11Z", "source": "v1.1.0 tag, Cut Release" }
+      ]
+    },
+    {
+      "repo": "moneytrack-expense-tracker",
+      "name": "MoneyTrack",
+      "package": "io.github.shyakdas.moneytrack",
+      "icon": "../assets/moneytrack/icon.png",
+      "releases": [
+        { "track": "closed-testing", "versionName": "1.0", "versionCode": 1, "publishedAt": "2026-12-12", "source": "v1.0.0, uploaded by hand" }
+      ]
+    }
+  ]
+}
