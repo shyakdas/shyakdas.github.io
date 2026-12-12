@@ -58,6 +58,9 @@ main{padding:40px 0 80px}
   const OWNER = "shyakdas";
   const TOPIC = "play-app";
   const WORKFLOW = "deploy.yml";
+  // Release workflows whose runs count as deploys on the badge: the shared Deploy and the older
+  // Cut Release flow. Only runs started with Run workflow count.
+  const RELEASE_WORKFLOWS = [WORKFLOW, "cut-release.yml"];
   const TRACKS = [["closed-testing", "Closed testing"], ["production", "Production"]];
   const CACHE_MS = 120000;
   const list = document.getElementById("list");
@@ -146,7 +149,7 @@ main{padding:40px 0 80px}
     const running = run.status !== "completed";
     const passed = run.conclusion === "success";
     const cls = running ? "run" : passed ? "ok" : "bad";
-    const title = run.display_title || run.name || "Deploy";
+    const title = run.display_title && run.display_title !== run.name ? run.display_title : run.name || "Deploy";
     let word;
     if (running) word = `${title}: running`;
     else if (passed) word = `${title}: passed`;
@@ -166,11 +169,13 @@ main{padding:40px 0 80px}
 
   async function loadApp(app, fresh) {
     const base = `repos/${OWNER}/${app.repo}`;
-    const [releases, tags, runs] = await Promise.all([
+    const [releases, tags, ...runLists] = await Promise.all([
       gh(`${base}/releases?per_page=30`, { optional: true, fresh }),
       gh(`${base}/tags?per_page=100`, { optional: true, fresh }),
-      gh(`${base}/actions/workflows/${WORKFLOW}/runs?event=workflow_dispatch&per_page=1`, { optional: true, fresh }),
+      ...RELEASE_WORKFLOWS.map((wf) => gh(`${base}/actions/workflows/${wf}/runs?event=workflow_dispatch&per_page=1`, { optional: true, fresh })),
     ]);
+    const found = runLists.filter((r) => r !== null);
+    const runs = found.length ? { workflow_runs: found.flatMap((r) => r.workflow_runs || []).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))) } : null;
     const seeded = (app.releases || []).map((r) => ({ ...r, seeded: true }));
     const best = latestPerTrack([...seeded, ...recordsFrom(releases)]);
     const run = runs === null ? null : (runs.workflow_runs || [])[0];
