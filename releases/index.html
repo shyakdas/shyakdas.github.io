@@ -43,19 +43,21 @@ main{padding:40px 0 80px}
 .flow .fh small{color:var(--muted);font-size:13px}
 .bar{height:6px;border-radius:999px;background:var(--line);margin:12px 0 14px;overflow:hidden}
 .bar span{display:block;height:100%;background:linear-gradient(90deg,var(--pm),var(--mt));border-radius:999px;transition:width .4s}
-.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.steps li{display:flex;gap:10px;align-items:flex-start;font-size:14px}
-.steps li i{flex:none;width:12px;height:12px;border-radius:50%;margin-top:4px;border:2px solid var(--muted);box-sizing:border-box}
-.steps li b{display:block;font-size:14px}
-.steps li small{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
-.steps li.done i{background:#16a34a;border-color:#16a34a}
-.steps li.run i{background:var(--gold);border-color:var(--gold);animation:pulse 1s ease-in-out infinite alternate}
-.steps li.wait i{border-color:var(--gold)}
-.steps li.bad i{background:#dc2626;border-color:#dc2626}
-.steps li.bad small{color:#dc2626}
+.rsteps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.rsteps li{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.rsteps li i{flex:none;width:12px;height:12px;border-radius:50%;margin-top:4px;border:2px solid var(--muted);box-sizing:border-box}
+.rsteps li b{display:block;font-size:14px}
+.rsteps li small{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.rsteps li.done i{background:#16a34a;border-color:#16a34a}
+.rsteps li.run i{background:var(--gold);border-color:var(--gold);animation:pulse 1s ease-in-out infinite alternate}
+.rsteps li.wait i{border-color:var(--gold)}
+.rsteps li.bad i{background:#dc2626;border-color:#dc2626}
+.rsteps li.bad small{color:#dc2626}
 .btn.next{outline:3px solid var(--gold);outline-offset:2px}
-dialog.confirm{border:1px solid var(--line);border-radius:var(--radius);padding:24px;max-width:440px;width:calc(100% - 32px);background:var(--surface);color:inherit;box-shadow:var(--shadow)}
-dialog.confirm::backdrop{background:rgba(10,10,20,.55)}
+dialog.confirm{border:1px solid var(--line);border-radius:var(--radius);padding:0;max-width:440px;width:calc(100% - 32px);max-height:calc(100% - 32px);overflow:auto;background:var(--surface);color:var(--text);box-shadow:0 30px 80px -10px rgba(0,0,0,.8);z-index:1000}
+dialog.confirm::backdrop{background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+dialog.confirm form{padding:24px}
+html.modal-open,html.modal-open body{overflow:hidden}
 dialog.confirm h3{margin:0 0 10px;font-size:20px}
 dialog.confirm p{margin:0 0 10px;color:var(--muted);font-size:15px}
 dialog.confirm .warn{color:#dc2626;font-weight:600}
@@ -64,6 +66,7 @@ dialog.confirm .row{display:flex;justify-content:flex-end;gap:10px;margin-top:18
 dialog.confirm button{cursor:pointer;font:inherit}
 dialog.confirm .go{background:var(--pm);color:#fff;border:0}
 dialog.confirm.danger .go{background:#dc2626}
+@media (max-width:480px){dialog.confirm .row{flex-direction:column-reverse}dialog.confirm .row .btn{justify-content:center}}
 .err{color:#dc2626;font-weight:600;margin-top:24px}
 </style>
 </head>
@@ -321,7 +324,7 @@ dialog.confirm.danger .go{background:#dc2626}
       return `<li class="${x.state}"><i aria-hidden="true"></i><div><b>${esc(x.name)}</b><small>${text}</small></div></li>`;
     }).join("");
     return `<section class="flow" aria-label="Current release"><div class="fh"><b>${title}</b><small>${done} of 5 done · ${esc(hint)}</small></div>
-      <div class="bar"><span style="width:${Math.round((done / 5) * 100)}%"></span></div><ol class="steps">${steps}</ol></section>`;
+      <div class="bar"><span style="width:${Math.round((done / 5) * 100)}%"></span></div><ol class="rsteps">${steps}</ol></section>`;
   }
 
   async function loadApp(app, fresh) {
@@ -415,9 +418,13 @@ dialog.confirm.danger .go{background:#dc2626}
     document.getElementById("confirm-go").textContent = a.dataset.action === "production" ? "Yes, continue to GitHub" : "Continue to GitHub";
     pending = a.href;
     dlg.returnValue = "";
+    document.documentElement.classList.add("modal-open");
     dlg.showModal();
   });
+  // A click on the dimmed area around the dialog (the dialog element itself, outside its form) cancels.
+  dlg.addEventListener("click", (ev) => { if (ev.target === dlg) dlg.close("cancel"); });
   dlg.addEventListener("close", () => {
+    document.documentElement.classList.remove("modal-open");
     if (dlg.returnValue === "go" && pending) window.open(pending, "_blank", "noopener");
     pending = "";
   });
