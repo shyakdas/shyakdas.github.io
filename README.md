@@ -36,6 +36,11 @@ This repo also holds the release setup shared by every Android app of shyakdas:
   the releases made before the pipeline.
   Each app card shows the current release (the newest `release/X.Y` branch) as five steps: branch
   cut, Regression, closed testing, release PR merged and production, with a link for each.
+  With no token its buttons open each app's Run workflow page. With a fine-grained GitHub token
+  pasted into its "Run from this page" panel (Actions: Read and write on the app repos), the buttons
+  start the runs themselves and the page follows them live. The token stays in that browser's
+  localStorage and goes only to api.github.com; the page's Content-Security-Policy allows no other
+  host and no inline script, and its code is in `releases/app.js` and `releases/releases.css`.
 
 ### Add a new app
 
