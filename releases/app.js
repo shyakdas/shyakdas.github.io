@@ -13,6 +13,7 @@
   const HUB_REPO = "shyakdas/shyakdas.github.io";
   const TOKEN_KEY = "releases:github-token";
   const POLL_MS = 15000;
+  const OPEN_KEY = "releases:open-apps";
   const list = document.getElementById("list");
   const errBox = document.getElementById("err");
 
@@ -32,6 +33,7 @@
     "flask": "M221.69,199.77,160,96.92V40h8a8,8,0,0,0,0-16H88a8,8,0,0,0,0,16h8V96.92L34.31,199.77A16,16,0,0,0,48,224H208a16,16,0,0,0,13.72-24.23ZM110.86,103.25A7.93,7.93,0,0,0,112,99.14V40h32V99.14a7.93,7.93,0,0,0,1.14,4.11L183.36,167c-12,2.37-29.07,1.37-51.75-10.11-15.91-8.05-31.05-12.32-45.22-12.81ZM48,208l28.54-47.58c14.25-1.74,30.31,1.85,47.82,10.72,19,9.61,35,12.88,48,12.88a69.89,69.89,0,0,0,19.55-2.7L208,208Z",
     "users": "M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z",
     "git-merge": "M208,112a32.05,32.05,0,0,0-30.69,23l-42.21-6a8,8,0,0,1-4.95-2.71L94.43,84.55A32,32,0,1,0,72,87v82a32,32,0,1,0,16,0V101.63l30,35a24,24,0,0,0,14.83,8.14l44,6.28A32,32,0,1,0,208,112ZM64,56A16,16,0,1,1,80,72,16,16,0,0,1,64,56ZM96,200a16,16,0,1,1-16-16A16,16,0,0,1,96,200Zm112-40a16,16,0,1,1,16-16A16,16,0,0,1,208,160Z",
+    "caret-down": "M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z",
     "hourglass-medium": "M200,75.64V40a16,16,0,0,0-16-16H72A16,16,0,0,0,56,40V76a16.07,16.07,0,0,0,6.4,12.8L114.67,128,62.4,167.2A16.07,16.07,0,0,0,56,180v36a16,16,0,0,0,16,16H184a16,16,0,0,0,16-16V180.36a16.09,16.09,0,0,0-6.35-12.77L141.27,128l52.38-39.6A16.05,16.05,0,0,0,200,75.64ZM72,40H184V75.64L178.23,80H77.33L72,76Zm56,78L98.67,96h58.4Zm56,98H72V180l48-36v24a8,8,0,0,0,16,0V144.08l48,36.28Z",
   };
   const svg = (name, cls = "") => `<svg class="i${cls ? " " + cls : ""}" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path fill="currentColor" d="${ICONS[name]}"/></svg>`;
@@ -42,6 +44,11 @@
   // mode: "link" (no token, buttons open GitHub), "run" (token of someone on the deploy list, buttons
   // start runs here) or "blocked" (token of someone who is not on the list).
   let mode = "link";
+  // Which app cards have their release section open. Cards start closed; the choice is kept in this
+  // browser so a refresh (or the live polling while a run goes) doesn't close them again.
+  const openApps = new Set();
+  try { for (const r of JSON.parse(localStorage.getItem(OPEN_KEY) || "[]")) if (typeof r === "string") openApps.add(r); } catch (_) {}
+  const saveOpen = () => { try { localStorage.setItem(OPEN_KEY, JSON.stringify([...openApps])); } catch (_) {} };
   const headers = (extra = {}) => ({ Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", ...(token ? { Authorization: "Bearer " + token } : {}), ...extra });
 
   async function gh(path, { optional = false, fresh = false } = {}) {
@@ -313,16 +320,22 @@
     const help = mode === "run" ? (flow.next === "production" ? "Production waits for your approval on GitHub after you start it." : "Each button asks first, then starts the run on GitHub. Production still waits for your approval there.")
       : mode === "blocked" ? "Buttons are off: the saved token's account is not on the deploy list."
       : "Each button asks first, then opens GitHub's Run workflow for this app: pick release-cut, closed-testing or production there.";
-    return `<article class="app" data-live="${flow.live ? 1 : 0}">
+    const open = openApps.has(app.repo);
+    const moreId = "rel-" + String(app.repo).replace(/[^A-Za-z0-9_-]/g, "-");
+    const what = flow.branch ? `release ${flow.version}` : "release";
+    const toggleLabel = `${open ? "Hide" : "Show"} ${what} details for ${app.name || app.repo}`;
+    return `<article class="app${open ? " open" : ""}" data-live="${flow.live ? 1 : 0}">
       <div class="head"><div class="who">${icon}<div><h3>${esc(app.name || app.repo)}</h3>
       <small>${esc(app.package || "")}${app.package ? " · " : ""}<a href="${repoUrl}" target="_blank" rel="noopener">${esc(app.repo)}</a>${tag ? " · latest tag " + esc(tag) : ""}${noTopic}</small></div></div>
-      ${runBadge(run, failure)}</div>
+      ${runBadge(run, failure)}
+      <button class="toggle" type="button" aria-expanded="${open}" aria-controls="${moreId}" aria-label="${esc(toggleLabel)}" title="${esc(toggleLabel)}" data-repo="${esc(app.repo)}" data-what="${esc(what)}" data-app="${esc(app.name || app.repo)}">${svg("caret-down")}</button></div>
       <div class="tracks">${TRACKS.map(([k, label]) => trackBox(label, best[k])).join("")}</div>
+      <div class="more" id="${moreId}"${open ? "" : " inert"}><div class="more-in">
       ${flowBox(flow)}
       <div class="actions">
         ${order.map((k) => btn(k, BTN[k][0], BTN[k][1])).join("")}
         <small>${esc(help)}</small>
-      </div></article>`;
+      </div></div></div></article>`;
   }
 
   let loading = false;
@@ -519,6 +532,23 @@
     production: (a, v) => [`Ship ${a}${v ? " " + v : ""} to production?`, `This promotes the build your testers have now to everyone on Google Play.`, "It reaches every user and can't be taken back from here.", "Yes, start production"],
   };
   let pending = null;
+  // The arrow on each card opens or closes its release section (tracker and buttons).
+  list.addEventListener("click", (ev) => {
+    const t = ev.target.closest("button.toggle");
+    if (!t) return;
+    const card = t.closest(".app");
+    const more = card && card.querySelector(".more");
+    if (!more) return;
+    const open = !card.classList.contains("open");
+    card.classList.toggle("open", open);
+    more.inert = !open;
+    t.setAttribute("aria-expanded", String(open));
+    const label = `${open ? "Hide" : "Show"} ${t.dataset.what} details for ${t.dataset.app}`;
+    t.setAttribute("aria-label", label);
+    t.title = label;
+    if (open) openApps.add(t.dataset.repo); else openApps.delete(t.dataset.repo);
+    saveOpen();
+  });
   list.addEventListener("click", (ev) => {
     const a = ev.target.closest("a[data-action]");
     if (!a) return;

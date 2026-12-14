@@ -118,6 +118,18 @@ a.pill:hover{text-decoration:underline}
 .rel .app .who small a{color:var(--r-muted)}
 .letter,.app .icon{width:48px;height:48px;border-radius:12px;flex:none}
 .letter{display:grid;place-items:center;font-size:20px;line-height:28px;font-weight:500;background:var(--r-accent-subtle);color:var(--r-accent-text)}
+/* Arrow that opens and closes a card's release section */
+.toggle{width:44px;height:44px;flex:none;box-sizing:border-box;display:grid;place-items:center;padding:0;border-radius:999px;border:1px solid var(--r-line);background:var(--r-card);color:var(--r-text);cursor:pointer;font-size:20px;transition:background-color .15s,border-color .15s}
+.toggle:hover{background:var(--r-subtle);border-color:var(--r-control)}
+.toggle:active{background:var(--r-press)}
+.toggle:focus-visible{outline:2px solid var(--r-focus);outline-offset:2px;border-radius:999px}
+.toggle .i{transition:transform .25s ease}
+.app.open .toggle .i{transform:rotate(180deg)}
+/* Closed, the section takes no space: its row shrinks to 0 and the card's gap above it is taken back. */
+.more{display:grid;grid-template-rows:0fr;margin-top:-24px;opacity:0;transition:grid-template-rows .3s ease,margin-top .3s ease,opacity .2s ease}
+.app.open .more{grid-template-rows:1fr;margin-top:0;opacity:1}
+.more-in{min-height:0;overflow:hidden;display:grid;gap:24px;padding:4px;margin:-4px}
+.app:not(.open) .more{visibility:hidden;transition:grid-template-rows .3s ease,margin-top .3s ease,opacity .2s ease,visibility 0s .3s}
 .tracks{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px}
 .track{background:var(--r-subtle);border-radius:12px;padding:16px;display:grid;gap:2px;align-content:start}
 .track h4{margin:0;font-size:12px;line-height:16px;font-weight:500;color:var(--r-muted)}
@@ -186,6 +198,10 @@ dialog.confirm .row{display:flex;justify-content:flex-end;gap:12px;flex-wrap:wra
   .top h1{font-size:24px;line-height:32px}
   .token{padding:16px}
   .app{padding:16px}
+  .app .head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+  .app .head .who{grid-column:1;grid-row:1}
+  .app .head .toggle{grid-column:2;grid-row:1}
+  .app .head > .pill{grid-column:1/-1;justify-self:start}
   .rsteps{grid-template-columns:1fr;gap:12px}
   .rsteps li{flex-direction:row;align-items:center;text-align:left;gap:12px}
   .rsteps .dot{width:32px;height:32px;font-size:16px}
@@ -198,4 +214,4 @@ dialog.confirm .row{display:flex;justify-content:flex-end;gap:12px;flex-wrap:wra
   dialog.confirm .row{flex-direction:column-reverse}
   dialog.confirm .row .rb{width:100%}
 }
-@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}.more,.app:not(.open) .more,.toggle .i{transition:none}}
