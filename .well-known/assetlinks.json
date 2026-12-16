@@ -14,5 +14,13 @@
       "package_name": "com.picmorrow.debug",
       "sha256_cert_fingerprints": ["BA:D3:F2:34:97:5A:87:79:3A:26:1A:3A:DD:FB:D6:5B:63:F5:7C:6C:79:30:BE:4C:29:A6:F8:40:AE:FB:A3:C9"]
     }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.shyakdas.moneytrack",
+      "sha256_cert_fingerprints": ["0F:22:81:3D:5F:6B:EA:CB:08:A2:5D:95:AC:D5:86:96:CF:58:40:98:66:9D:66:04:79:B4:62:84:D7:C0:B3:FB"]
+    }
   }
 ]
