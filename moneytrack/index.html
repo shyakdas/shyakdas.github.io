@@ -3,72 +3,73 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MoneyTrack · Money clarity, every day</title>
+<title>MoneyTrack, money clarity every day</title>
 <meta name="description" content="MoneyTrack shows what's left to spend today. Log expenses by voice, set a monthly budget and export PDF statements. Private, no account, no ads.">
-<meta property="og:title" content="MoneyTrack: money clarity, every day">
-<meta property="og:description" content="Know what's left to spend. Private, no account, no ads.">
+<meta property="og:title" content="MoneyTrack, money clarity every day">
+<meta property="og:description" content="MoneyTrack shows what's left to spend today. Log expenses by voice, set a monthly budget and export PDF statements. Private, no account, no ads.">
 <meta property="og:image" content="https://shyakdas.github.io/assets/moneytrack/feature.jpg">
-<meta name="theme-color" content="#4f46e5">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#5a4fe6">
 <link rel="icon" href="../assets/moneytrack/icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="../assets/style.css">
+<link rel="preload" href="../assets/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/main.css?v=165514d3">
 </head>
-<body class="page-mt">
-<nav aria-label="Main"><div class="wrap"><a class="brand" href="../"><img class="mark avatar" src="../assets/avatar.svg" width="34" height="34" alt="">Shyak Das</a>
-<ul><li class="apps-links"><a href="../#work">Work</a></li><li class="apps-links"><a href="../#journey">Journey</a></li><li class="apps-links"><a href="../#apps">Apps</a></li><li class="apps-links"><a href="../#games">Games</a></li><li class="apps-links"><a href="../#about">About</a></li><li><a class="gh" href="https://github.com/shyakdas/moneytrack-expense-tracker"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.4c.58.11.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg><span>GitHub</span></a></li><li><a class="soc" href="https://www.linkedin.com/in/shyakdas/" aria-label="LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9.75h4v11H3v-11Zm6.5 0h3.83v1.5h.06c.53-1 1.84-2.06 3.79-2.06 4.05 0 4.8 2.67 4.8 6.13v5.43h-4v-4.82c0-1.15-.02-2.63-1.6-2.63-1.61 0-1.85 1.25-1.85 2.55v4.9h-4v-11Z"/></svg></a></li><li><a class="soc" href="https://www.instagram.com/shayak.das/" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg></a></li></ul></div></nav>
-
-<header class="hero"><div class="wrap app-hero">
-<div class="stack">
-<a class="back" href="../"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>All apps</a>
-<img class="icon" src="../assets/moneytrack/icon.png" alt="MoneyTrack icon" width="72" height="72">
-<h1>Money clarity, <span class="mt-c">every day.</span></h1>
-<p class="lead">MoneyTrack tells you what's left to spend this month and how much a day keeps you on track. Log an expense by voice in seconds and stay on budget without spreadsheets.</p>
-<div class="btns"><a class="btn mt" href="#get">Get MoneyTrack</a><a class="btn" href="#video">Watch the 30s tour</a></div>
-<div class="chips"><span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>Private</span><span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>No account</span><span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg>No ads</span></div>
-</div>
-<div class="phones mt"><img src="../assets/moneytrack/01-know-whats-left.webp" width="540" height="960" alt="Home: what's left to spend"><img src="../assets/moneytrack/02-add-by-voice.webp" width="540" height="960" alt="Add an expense by voice"></div>
-</div></header>
-
-<section><div class="wrap">
-<h2>Three taps to a clear month</h2>
-<div class="steps">
-<div><h3>Set a budget</h3><p>Pick a monthly budget and MoneyTrack works out a daily amount that keeps you on track.</p></div>
-<div><h3>Log as you go</h3><p>Say "Spent 250 on lunch with GPay yesterday", or tap a category and how you paid.</p></div>
-<div><h3>See what's left</h3><p>Home shows what's left this month, the last 7 days and your recent spending.</p></div>
-</div></div></section>
-
-<section id="video" style="padding-top:0"><div class="wrap">
-<h2>See it in 30 seconds</h2>
-<div class="video"><video controls muted playsinline preload="none" poster="../assets/moneytrack/feature.jpg" width="1920" height="1080"><source src="../assets/moneytrack/promo.mp4" type="video/mp4"></video></div>
-</div></section>
-
-<section style="padding-top:0"><div class="wrap"><h2>Everything you need, nothing you don't</h2>
-<div class="grid3">
-<div class="feat"><div class="tile mt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></div><h3>Add by voice</h3><p>Speak an expense in English or Indian languages and it fills in amount, category and date.</p></div>
-<div class="feat"><div class="tile mt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg></div><h3>UPI, cards, cash</h3><p>Note how you paid, from GPay and Paytm to cards and cash.</p></div>
-<div class="feat"><div class="tile mt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg></div><h3>Monthly budget</h3><p>Know if you're on track every day, not at the end of the month.</p></div>
-<div class="feat"><div class="tile mt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6Z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg></div><h3>PDF export</h3><p>Share a clean statement of your spending.</p></div>
-<div class="feat"><div class="tile mt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></div><h3>App lock</h3><p>Protect your numbers with a PIN.</p></div>
-<div class="feat"><div class="tile mt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></div><h3>Gentle reminders</h3><p>A nudge to log the day's spending so nothing slips.</p></div>
+<body class="mt">
+<header class="wrap top">
+<a class="me" href="../"><img src="../assets/avatar.svg" width="44" height="44" alt="">Shyak Das</a>
+<nav aria-label="Main"><ul>
+<li class="keep"><a href="../#projects">Projects</a></li>
+<li class="keep"><a href="../#experience">Experience</a></li>
+<li><a href="../#about">About</a></li>
+<li><a href="https://github.com/shyakdas">GitHub</a></li>
+</ul></nav>
+</header>
+<main>
+<div class="cover"><div class="in">
+<div class="txt"><p class="name"><img class="icon" src="../assets/moneytrack/icon.png" width="72" height="72" alt="">MoneyTrack</p>
+<h1>Know what's left to spend</h1>
+<p class="lead">MoneyTrack tells you what's left this month and how much a day keeps you on track. Log an expense by voice in seconds and stay on budget without spreadsheets.</p>
+<div class="btns"><a class="btn" href="#video">Watch the video</a><a class="btn quiet" href="https://github.com/shyakdas/moneytrack-expense-tracker">Code on GitHub</a></div>
+<p class="now">In closed testing on Google Play</p></div>
+<div class="pair"><div class="phone"><img src="../assets/screens/moneytrack-add.webp" width="480" height="1041" alt="Adding an expense"></div><div class="phone"><img src="../assets/screens/moneytrack-home.webp" width="480" height="1041" alt="Home: what is left to spend"></div></div>
 </div></div>
-<div class="shots" aria-label="Screenshots">
-<img src="../assets/moneytrack/03-log-in-seconds.webp" width="540" height="960" alt="Log in seconds" loading="lazy">
-<img src="../assets/moneytrack/04-monthly-budget.webp" width="540" height="960" alt="Monthly budget" loading="lazy">
-<img src="../assets/moneytrack/05-pdf-export.webp" width="540" height="960" alt="PDF export" loading="lazy">
-<img src="../assets/moneytrack/06-app-lock.webp" width="540" height="960" alt="App lock" loading="lazy">
-<img src="../assets/moneytrack/07-reminders.webp" width="540" height="960" alt="Reminders" loading="lazy">
+
+<section class="part"><div class="wrap"><h2>Three steps to a clear month</h2>
+<ol class="how">
+<li><h3>Set a budget</h3><p>Pick a monthly budget and MoneyTrack works out a daily amount that keeps you on track.</p></li>
+<li><h3>Log as you go</h3><p>Say "Spent 250 on lunch with GPay yesterday", scan a receipt, or type it in.</p></li>
+<li><h3>See what's left</h3><p>Home shows what's left this month, the last 7 days and your recent spending.</p></li>
+</ol></div></section>
+
+<section class="part" id="video"><div class="wrap"><h2>See it in 30 seconds</h2>
+<div class="film"><video controls muted playsinline preload="none" poster="../assets/moneytrack/feature.jpg" width="1920" height="1080"><source src="../assets/moneytrack/promo.mp4" type="video/mp4"></video></div>
+<p><a href="https://youtu.be/5Dxtl82MQwc">Watch it on YouTube</a></p></div></section>
+
+<section class="part"><div class="wrap split"><h2>Everything you need, nothing you don't</h2>
+<ul class="list">
+<li><h3>Add by voice</h3><p>23 languages, and it fills in the amount, category and date.</p></li>
+<li><h3>Scan a receipt</h3><p>The amount, shop and date are read on your phone.</p></li>
+<li><h3>Payment drafts</h3><p>UPI and card alerts become drafts you add in one tap.</p></li>
+<li><h3>Budget alerts</h3><p>A heads-up before you overspend, not after.</p></li>
+<li><h3>PDF and CSV</h3><p>Share a clean statement of your spending.</p></li>
+<li><h3>App lock</h3><p>Protect your numbers with a PIN or fingerprint.</p></li>
+</ul></div>
+<div class="shots" role="group" aria-label="Screenshots" tabindex="0">
+<img src="../assets/moneytrack/01-ai-receipt-scan.webp" width="540" height="960" alt="Scan a receipt" loading="lazy">
+<img src="../assets/moneytrack/02-ai-voice-entry.webp" width="540" height="960" alt="Add by voice" loading="lazy">
+<img src="../assets/moneytrack/03-ai-payment-drafts.webp" width="540" height="960" alt="Payment alerts become drafts" loading="lazy">
+<img src="../assets/moneytrack/04-ai-smart-alerts.webp" width="540" height="960" alt="Smart budget alerts" loading="lazy">
+<img src="../assets/moneytrack/07-pdf-export.webp" width="540" height="960" alt="PDF and CSV export" loading="lazy">
 <img src="../assets/moneytrack/08-private.webp" width="540" height="960" alt="Private by design" loading="lazy">
 </div></section>
 
-<section id="get" style="padding-top:0"><div class="wrap"><div class="band mt">
-<h2>Coming soon to Google Play</h2>
-<p class="lead">MoneyTrack is in testing now. Your data stays on your phone, and the code is open source on GitHub.</p>
-<div class="btns"><a class="btn" href="https://github.com/shyakdas/moneytrack-expense-tracker">View on GitHub</a><a class="btn" href="../moneytrack-expense-tracker/privacy-policy.html">Privacy policy</a></div>
-</div></div></section>
-
-<footer><div class="wrap"><span>© 2026 Shyak Das · MoneyTrack</span><span class="links"><a href="../picmorrow/">Picmorrow</a><a href="../moneytrack/">MoneyTrack</a><a href="../bageecha/">Bageecha</a><a href="../gully-fielding/">Gully Fielding</a><a href="../power-cut/">Power Cut</a><a href="https://github.com/shyakdas">GitHub</a><a href="https://www.linkedin.com/in/shyakdas/">LinkedIn</a><a href="https://www.instagram.com/shayak.das/">Instagram</a></span></div></footer>
-<script src="../assets/site.js" defer></script>
+<div class="wrap"><section class="end" id="get"><h2>Coming to Google Play</h2><p class="lead">MoneyTrack is in closed testing now. Your data stays on your phone, and the code is open source.</p>
+<div class="btns"><a class="btn" href="https://github.com/shyakdas/moneytrack-expense-tracker">View on GitHub</a><a class="btn quiet" href="../moneytrack-expense-tracker/privacy-policy.html">Privacy policy</a></div></section>
+<nav class="others" aria-label="Other projects"><a class="pm" href="../picmorrow/"><b>Picmorrow</b>Photos into tasks</a><a class="bq" href="../bageecha/"><b>Bageecha</b>Plant care</a><a class="gf" href="../gully-fielding/"><b>Gully Fielding</b>Cricket puzzle</a><a class="pc" href="../power-cut/"><b>Power Cut</b>Evening puzzle</a></nav></div>
+</main>
+<footer><div class="wrap"><span>© 2026 Shyak Das</span><ul>
+<li><a href="mailto:shyak.das.official@gmail.com">Email</a></li><li><a href="https://github.com/shyakdas">GitHub</a></li><li><a href="https://www.linkedin.com/in/shyakdas/">LinkedIn</a></li><li><a href="https://www.instagram.com/shayak.das/">Instagram</a></li>
+</ul></div></footer>
+<script src="../assets/main.js?v=165514d3" defer></script>
 </body>
 </html>
