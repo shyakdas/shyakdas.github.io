@@ -11,10 +11,12 @@ Picmorrow, which GitHub Pages can't publish from the project site under `/Picmor
 
 ## App website
 
-The site at `https://shyakdas.github.io` presents Picmorrow (`/picmorrow/`) and MoneyTrack (`/moneytrack/`).
-It is plain HTML and CSS with no build step: `index.html`, `picmorrow/index.html`, `moneytrack/index.html`
+The site at `https://shyakdas.github.io` presents Picmorrow (`/picmorrow/`), MoneyTrack (`/moneytrack/`) and
+Bageecha (`/bageecha/`). It is plain HTML and CSS with no build step: `index.html`, `picmorrow/index.html`,
+`moneytrack/index.html`, `bageecha/index.html`
 and `assets/` (shared `site.css`, store screenshots, icons and promo videos). MoneyTrack's privacy policy
-stays at `/moneytrack-expense-tracker/privacy-policy.html`, served from that repo's own Pages.
+stays at `/moneytrack-expense-tracker/privacy-policy.html` and Bageecha's at `/Bageecha/privacy-policy.html`,
+served from those repos' own Pages.
 
 ## Release hub
 
