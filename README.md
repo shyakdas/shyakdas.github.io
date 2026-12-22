@@ -17,7 +17,9 @@ Bageecha (`/bageecha/`), and the games Gully Fielding (`/gully-fielding/`) and P
 and `assets/` (shared `style.css` and `site.js`, store screenshots, icons and promo videos). The look is a
 dark page with Inter and Space Grotesk type and 3D motion in CSS (with a small pointer tilt in `site.js`, all
 off under reduced motion), where each app keeps its own colour (`--pm`, `--mt`, `--bq`, `--gf`, `--pc`
-in `style.css`) as its only accent. `assets/site.css` and `assets/motion.js` are the older styles, still used by
+in `style.css`) as its only accent. `assets/journey.js` draws the walker in the Journey section of the
+home page: each job is one `li` there, with its start year (`data-at`) and pace (`slow`, `fast` or `run`), and the
+road ends at `data-now`. `assets/site.css` and `assets/motion.js` are the older styles, still used by
 `/releases/` and the MoneyTrack `open/` pages, so leave them in place. To rename Bageecha, replace the name in
 `index.html` and `bageecha/index.html`. MoneyTrack's privacy policy
 stays at `/moneytrack-expense-tracker/privacy-policy.html` and Bageecha's at `/Bageecha/privacy-policy.html`,
