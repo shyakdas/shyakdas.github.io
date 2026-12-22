@@ -19,7 +19,11 @@ dark page with Inter and Space Grotesk type and 3D motion in CSS (with a small p
 off under reduced motion), where each app keeps its own colour (`--pm`, `--mt`, `--bq`
 in `style.css`) as its only accent. `assets/site.css` and `assets/motion.js` are the older styles, still used by
 `/releases/` and the MoneyTrack `open/` pages, so leave them in place. To rename Bageecha, replace the name in
-`index.html` and `bageecha/index.html`. MoneyTrack's privacy policy
+`index.html` and `bageecha/index.html`.
+
+The home page hero is a live 3D scene (`assets/hero3d.js`, three.js bundled and minified). Its source is
+`tools/hero3d/src/hero3d.js`; after changing it, run `npm install && npm run build` in `tools/hero3d`. With
+reduced motion on, or without WebGL, the page keeps the CSS hero instead. MoneyTrack's privacy policy
 stays at `/moneytrack-expense-tracker/privacy-policy.html` and Bageecha's at `/Bageecha/privacy-policy.html`,
 served from those repos' own Pages.
 
