@@ -14,7 +14,12 @@ Picmorrow, which GitHub Pages can't publish from the project site under `/Picmor
 The site at `https://shyakdas.github.io` presents Picmorrow (`/picmorrow/`), MoneyTrack (`/moneytrack/`) and
 Bageecha (`/bageecha/`). It is plain HTML and CSS with no build step: `index.html`, `picmorrow/index.html`,
 `moneytrack/index.html`, `bageecha/index.html`
-and `assets/` (shared `site.css`, store screenshots, icons and promo videos). MoneyTrack's privacy policy
+and `assets/` (shared `style.css` and `site.js`, store screenshots, icons and promo videos). The look is a
+dark page with Inter and Space Grotesk type and 3D motion in CSS (with a small pointer tilt in `site.js`, all
+off under reduced motion), where each app keeps its own colour (`--pm`, `--mt`, `--bq`
+in `style.css`) as its only accent. `assets/site.css` and `assets/motion.js` are the older styles, still used by
+`/releases/` and the MoneyTrack `open/` pages, so leave them in place. To rename Bageecha, replace the name in
+`index.html` and `bageecha/index.html`. MoneyTrack's privacy policy
 stays at `/moneytrack-expense-tracker/privacy-policy.html` and Bageecha's at `/Bageecha/privacy-policy.html`,
 served from those repos' own Pages.
 
