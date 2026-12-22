@@ -12,16 +12,19 @@ Picmorrow, which GitHub Pages can't publish from the project site under `/Picmor
 ## App website
 
 The site at `https://shyakdas.github.io` presents Picmorrow (`/picmorrow/`), MoneyTrack (`/moneytrack/`) and
-Bageecha (`/bageecha/`), and the games Gully Fielding (`/gully-fielding/`) and Power Cut (`/power-cut/`). It is plain HTML and CSS with no build step: `index.html`, `picmorrow/index.html`,
-`moneytrack/index.html`, `bageecha/index.html`, `gully-fielding/index.html`, `power-cut/index.html`
-and `assets/` (shared `style.css` and `site.js`, store screenshots, icons and promo videos). The look is a
-dark page with Inter and Space Grotesk type and 3D motion in CSS (with a small pointer tilt in `site.js`, all
-off under reduced motion), where each app keeps its own colour (`--pm`, `--mt`, `--bq`, `--gf`, `--pc`
-in `style.css`) as its only accent. `assets/journey.js` draws the walker in the Journey section of the
-home page: each job is one `li` there, with its start year (`data-at`) and pace (`slow`, `fast` or `run`), and the
-road ends at `data-now`. `assets/site.css` and `assets/motion.js` are the older styles, still used by
-`/releases/` and the MoneyTrack `open/` pages, so leave them in place. To rename Bageecha, replace the name in
-`index.html` and `bageecha/index.html`. MoneyTrack's privacy policy
+Bageecha (`/bageecha/`), and the games Gully Fielding (`/gully-fielding/`) and Power Cut (`/power-cut/`). It is plain HTML, CSS and JavaScript with no build step:
+
+- `index.html` and one `index.html` per project folder
+- `assets/main.css` and `assets/main.js`: the look, the five doors and the two small games on the home page
+- `assets/journey.js`: the cartoon in the Experience section. Each joke is the `data-joke` of a job in `index.html`
+- `assets/screens/`: real app screens. The other pictures and videos are in one folder per project
+
+Every page loads the CSS and JavaScript with `?v=...`. **Change that value on every page when you change one of those
+files**, or returning visitors get the old styles with the new page. Each project has its own colour in `main.css`
+(`--pm`, `--mt`, `--bq`, `--gf`, `--pc`). The typeface is Anek Latin (SIL Open Font License, in `assets/fonts/`).
+
+`assets/site.css` and `assets/motion.js` are older styles, still used by `/releases/` and the MoneyTrack `open/` pages,
+so leave them in place. MoneyTrack's privacy policy
 stays at `/moneytrack-expense-tracker/privacy-policy.html` and Bageecha's at `/Bageecha/privacy-policy.html`,
 served from those repos' own Pages.
 
