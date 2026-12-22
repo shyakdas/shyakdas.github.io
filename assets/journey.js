@@ -93,7 +93,7 @@
     if(row.scrollWidth>row.clientWidth+4){var c=stops[i].card;row.scrollTo({left:c.offsetLeft-row.offsetLeft-18,behavior:still.matches?'auto':'smooth'});}
   }
   function pop(){skill.textContent='+ '+stops[at].skill;skill.style.left=(anchor()+4)+'px';skill.classList.remove('go');void skill.offsetWidth;skill.classList.add('go');}
-  function arrive(i){at=i;mode='stand';wait=i===0?2:2.3;show(i);pop();paceEl.textContent=i===0?'Ready to start':'New job, new things to learn';}
+  function arrive(i){at=i;mode='stand';wait=i===0?2:2.3;show(i);pop();paceEl.textContent=i===0?'Ready to start':'New job, new skill';}
   function goTo(i){x=stops[i].x;for(var k in PACE.stand)cur[k]=PACE.stand[k];phase=.6;arrive(i);draw();}
 
   function tick(now){
