@@ -210,3 +210,12 @@ footer .links{display:flex;flex-wrap:wrap;gap:6px 18px}
 .js .reveal.in{opacity:1;transform:none}
 .js .app-row.reveal{transform:none;opacity:1}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.js .reveal{opacity:1;transform:none}.js .app-row.reveal:not(.in) .app-art img{opacity:1;rotate:none;translate:none}}
+
+/* Avatar and social links */
+.avatar{border-radius:50%;object-fit:cover;display:block}
+.brand .mark.avatar{width:34px;height:34px;border-radius:50%;background:none}
+.hello .avatar{width:28px;height:28px}
+.avatar.big{width:96px;height:96px;border:3px solid var(--line)}
+nav .soc{width:40px;height:40px;padding:0;justify-content:center;border:1px solid var(--line);color:var(--ink);margin-left:6px}
+nav .soc svg{width:17px;height:17px}
+@media (max-width:420px){nav .soc{width:36px;height:36px;margin-left:2px}nav .gh span{display:none}}
