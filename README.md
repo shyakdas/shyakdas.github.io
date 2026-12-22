@@ -12,11 +12,11 @@ Picmorrow, which GitHub Pages can't publish from the project site under `/Picmor
 ## App website
 
 The site at `https://shyakdas.github.io` presents Picmorrow (`/picmorrow/`), MoneyTrack (`/moneytrack/`) and
-Bageecha (`/bageecha/`). It is plain HTML and CSS with no build step: `index.html`, `picmorrow/index.html`,
-`moneytrack/index.html`, `bageecha/index.html`
+Bageecha (`/bageecha/`), and the games Gully Fielding (`/gully-fielding/`) and Power Cut (`/power-cut/`). It is plain HTML and CSS with no build step: `index.html`, `picmorrow/index.html`,
+`moneytrack/index.html`, `bageecha/index.html`, `gully-fielding/index.html`, `power-cut/index.html`
 and `assets/` (shared `style.css` and `site.js`, store screenshots, icons and promo videos). The look is a
 dark page with Inter and Space Grotesk type and 3D motion in CSS (with a small pointer tilt in `site.js`, all
-off under reduced motion), where each app keeps its own colour (`--pm`, `--mt`, `--bq`
+off under reduced motion), where each app keeps its own colour (`--pm`, `--mt`, `--bq`, `--gf`, `--pc`
 in `style.css`) as its only accent. `assets/site.css` and `assets/motion.js` are the older styles, still used by
 `/releases/` and the MoneyTrack `open/` pages, so leave them in place. To rename Bageecha, replace the name in
 `index.html` and `bageecha/index.html`. MoneyTrack's privacy policy

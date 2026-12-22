@@ -4,6 +4,7 @@
   color-scheme:dark;
   --bg:#0c0d10;--surface:#15171c;--raised:#1b1e24;--sunk:#22252c;--ink:#f1f2f4;--muted:#a3a8b3;--line:#262a32;
   --pm:#f07e66;--pm-soft:#2b1813;--mt:#9690ff;--mt-soft:#1b1a36;--bq:#5cc58b;--bq-soft:#11241a;
+  --gf:#c6d645;--gf-soft:#1f230f;--pc:#eabc53;--pc-soft:#2a210f;--st:#58c4d0;--st-soft:#0f2529;
   --radius:20px;--radius-lg:28px;
   --shadow:0 1px 2px rgba(0,0,0,.5),0 24px 48px -20px rgba(0,0,0,.8);
   --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -219,3 +220,35 @@ footer .links{display:flex;flex-wrap:wrap;gap:6px 18px}
 nav .soc{width:40px;height:40px;padding:0;justify-content:center;border:1px solid var(--line);color:var(--ink);margin-left:6px}
 nav .soc svg{width:17px;height:17px}
 @media (max-width:420px){nav .soc{width:36px;height:36px;margin-left:2px}nav .gh span{display:none}}
+
+/* Games */
+.gf-c{color:var(--gf)}.btn.gf{background:var(--gf);border-color:var(--gf);color:#0c0d10}.tile.gf{background:var(--gf-soft);color:var(--gf)}.app-art.gf,.app-hero .phones.gf{background:var(--gf-soft)}.page-gf{--accent:var(--gf)}
+.band.gf{text-align:center;color:#0c0d10;border:0;background:var(--gf)}.band.gf .lead{color:rgba(12,13,16,.78);margin-left:auto;margin-right:auto}.band.gf .btns{justify-content:center}.band.gf .btn{background:#0c0d10;color:#f1f2f4;border-color:#0c0d10}
+.pc-c{color:var(--pc)}.btn.pc{background:var(--pc);border-color:var(--pc);color:#0c0d10}.tile.pc{background:var(--pc-soft);color:var(--pc)}.app-art.pc,.app-hero .phones.pc{background:var(--pc-soft)}.page-pc{--accent:var(--pc)}
+.band.pc{text-align:center;color:#0c0d10;border:0;background:var(--pc)}.band.pc .lead{color:rgba(12,13,16,.78);margin-left:auto;margin-right:auto}.band.pc .btns{justify-content:center}.band.pc .btn{background:#0c0d10;color:#f1f2f4;border-color:#0c0d10}
+.back{white-space:nowrap}.back svg{width:18px;height:18px;flex:none}
+@media (min-width:900px){.grid3.three{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Work */
+section[id]{scroll-margin-top:68px}
+.st-c{color:var(--st)}.tile.st{background:var(--st-soft);color:var(--st)}.app-art.st{background:var(--st-soft);padding:40px;align-items:center}
+.tile.big{width:56px;height:56px;border-radius:16px;flex:none}.tile.big svg{width:28px;height:28px}
+.cast{position:relative;width:100%;max-width:460px;padding:0 0 56px}
+.cast .tv{position:relative;aspect-ratio:16/9;border-radius:14px;border:6px solid var(--raised);overflow:hidden;box-shadow:var(--shadow)}
+.cast .scene{display:block;width:100%;height:100%}
+.cast .live{position:absolute;top:12px;left:12px;padding:3px 9px;border-radius:6px;background:#e5484d;color:#fff;font-size:12px;font-weight:700;letter-spacing:.04em}
+.cast .bar{position:absolute;left:14px;right:14px;bottom:12px;height:4px;border-radius:4px;background:rgba(255,255,255,.3)}
+.cast .bar i{display:block;width:62%;height:100%;border-radius:4px;background:var(--st)}
+.cast .handset{position:absolute;right:-6px;bottom:0;width:27%;aspect-ratio:9/17;border-radius:18px;border:5px solid var(--sunk);background:var(--surface);overflow:hidden;box-shadow:var(--shadow);display:grid;align-content:start;gap:8px}
+.cast .handset .scene{aspect-ratio:16/10;height:auto}
+.cast .handset b{display:block;height:9px;margin:0 10px;border-radius:5px;background:var(--sunk)}.cast .handset b:last-child{width:50%}
+.cast .castbtn{display:grid;place-items:center;width:34px;height:34px;margin:2px 10px;border-radius:50%;background:var(--st);color:#0c0d10}.cast .castbtn svg{width:18px;height:18px}
+.jobs{list-style:none;margin:28px 0 0;padding:0;border-top:1px solid var(--line)}
+.jobs li{display:grid;grid-template-columns:180px 1fr;gap:8px 32px;padding:26px 0;border-bottom:1px solid var(--line)}
+.jobs .when{color:var(--muted);font-size:15px;font-weight:500;padding-top:2px}
+.jobs li>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:2px 32px}
+.jobs small{grid-column:1;color:var(--muted);font-size:14px}.jobs p{grid-column:2;grid-row:1/span 2;color:var(--muted)}
+.awards .more{font-size:14px;margin-top:12px}.awards .more a{color:var(--ink);font-weight:600}
+@media (max-width:720px){.app-art.st{padding:28px}.jobs li,.jobs li>div{grid-template-columns:1fr}.jobs p{grid-column:1;grid-row:auto;margin-top:8px}}
+.patents{margin-top:72px}.awards .feat{display:flex;flex-direction:column}.awards .more{margin-top:auto;padding-top:16px}
+@media (max-width:720px){.facts b{font-size:22px}}
