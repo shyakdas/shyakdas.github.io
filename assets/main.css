@@ -1,10 +1,10 @@
 /* shyakdas.github.io: the home page and the five project pages.
-   A light page, one typeface (Anek Latin), and one flat colour per project. */
+   A dark page, one typeface (Anek Latin), and one flat colour per project. */
 @font-face{font-family:"Anek Latin";src:url("fonts/anek-latin.woff2") format("woff2");font-weight:100 800;font-stretch:75% 125%;font-display:swap}
 :root{
-  color-scheme:light;
-  --paper:#f1f4fa;--card:#ffffff;--ink:#17163b;--muted:#55547a;--line:#d5dbea;--brand:#4b42dc;
-  --night:#17163b;--night-2:#232250;--night-line:#3b3a6e;--night-muted:#b7b9dc;
+  color-scheme:dark;
+  --paper:#0f0e20;--card:#1d1c3a;--ink:#f4f4fb;--muted:#b5b6d3;--line:#34335c;--brand:#a9a3ff;--deep:#17163b;
+  --night:#19183a;--night-2:#2a2956;--night-line:#444378;--night-muted:#b7b9dc;
   --pm:#f0795f;--mt:#5a4fe6;--bq:#1f6b45;--gf:#c6d645;--pc:#efbd4e;
   --font:"Anek Latin","Noto Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s6:24px;--s8:32px;--s12:48px;--s16:64px;--s24:96px;
@@ -34,11 +34,11 @@ section[id]{scroll-margin-top:16px}
 .me img{width:44px;height:44px;border-radius:50%}
 .top ul{display:flex;align-items:center;gap:var(--s1)}
 .top li a{display:inline-flex;align-items:center;min-height:44px;padding:0 var(--s4);border-radius:12px;text-decoration:none;font-weight:550}
-.top li a:hover{background:#dfe5f3}
+.top li a:hover{background:var(--card)}
 
 /* Buttons */
 .btns{display:flex;flex-wrap:wrap;gap:var(--s2)}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:12px;font-weight:650;font-size:17px;text-decoration:none;background:var(--on,var(--ink));color:var(--c,#fff);border:2px solid var(--on,var(--ink))}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:12px;font-weight:650;font-size:17px;text-decoration:none;background:var(--on,var(--ink));color:var(--c,var(--paper));border:2px solid var(--on,var(--ink))}
 .btn:hover{text-decoration:underline}
 .btn.quiet{background:transparent;color:var(--on,var(--ink))}
 
@@ -74,10 +74,10 @@ section[id]{scroll-margin-top:16px}
 .tile a.go{margin-top:auto;font-weight:650;align-self:flex-start}
 .t7{grid-column:span 7}.t5{grid-column:span 5}
 .tile.fill{background:var(--c);color:var(--on)}.tile.fill>div:first-child p{color:inherit}
-.tile.dark{background:var(--night);color:#fff}.tile.dark>div:first-child p{color:var(--night-muted)}
+.tile.dark{background:var(--card);color:#fff}.tile.dark>div:first-child p{color:var(--night-muted)}
 
 .snap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:var(--s4);align-items:center}
-.snap .photo{border-radius:14px;overflow:hidden;aspect-ratio:1.15;border:6px solid #fff;transform:rotate(-3deg);box-shadow:0 10px 24px rgba(23,22,59,.18)}
+.snap .photo{color:var(--deep);border-radius:14px;overflow:hidden;aspect-ratio:1.15;border:6px solid #fff;transform:rotate(-3deg);box-shadow:0 10px 24px rgba(23,22,59,.18)}
 .snap .photo svg{display:block}
 .snap dl,.said dl{display:grid;gap:var(--s2)}
 .snap dl div,.said dl div{display:flex;justify-content:space-between;gap:var(--s4);padding:10px 14px;border-radius:12px;background:var(--paper);font-size:17px}
@@ -91,14 +91,14 @@ dt{color:var(--muted)}dd{font-weight:650;text-align:right}
 .rooms button{grid-column:span 2;min-height:92px;border-radius:14px;border:0;background:var(--night-2);color:#fff;text-align:left;padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between}
 .rooms button:nth-child(n+4){grid-column:span 3}
 .rooms b{font-weight:650;font-size:18px}.rooms span{font-size:16px;color:var(--night-muted)}
-.rooms [aria-pressed=true]{background:var(--pc);color:var(--ink)}.rooms [aria-pressed=true] span{color:#4a3a0c}
+.rooms [aria-pressed=true]{background:var(--pc);color:var(--deep)}.rooms [aria-pressed=true] span{color:#4a3a0c}
 .load{display:flex;align-items:center;gap:var(--s4);font-size:17px}
 .load .bars{display:flex;gap:4px;flex:none}.load .bars i{width:22px;height:14px;border-radius:4px;background:var(--night-line)}.load .bars i.on{background:var(--pc)}
 .field{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:var(--s6);align-items:center}
 .field svg{display:block;width:100%;border-radius:16px;background:#1c1c1f}
 .field .pick{display:grid;gap:var(--s2)}
-.field .pick button{min-height:52px;border-radius:12px;border:2px solid var(--ink);background:transparent;font-weight:650;cursor:pointer;text-align:left;padding:0 16px}
-.field .pick button:hover,.field .pick [aria-pressed=true]{background:var(--ink);color:var(--gf)}
+.field .pick button{min-height:52px;border-radius:12px;border:2px solid var(--deep);background:transparent;font-weight:650;cursor:pointer;text-align:left;padding:0 16px}
+.field .pick button:hover,.field .pick [aria-pressed=true]{background:var(--deep);color:var(--gf)}
 .field+.say{min-height:56px;font-weight:600}
 
 /* Experience: the evening half of the page */
@@ -110,13 +110,12 @@ dt{color:var(--muted)}dd{font-weight:650;text-align:right}
 .show[hidden]{display:none}.show svg{display:block;font-family:var(--font)}
 .show button{position:absolute;right:0;top:0;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--night-line);background:var(--night);font-weight:600;font-size:16px;cursor:pointer}
 .show button:hover{border-color:var(--night-muted)}
-.bubble{position:absolute;top:8px;max-width:250px;padding:10px 16px;border-radius:16px;background:#fff;color:var(--ink);font-size:18px;line-height:1.3;font-weight:600}
+.bubble{position:absolute;top:8px;max-width:250px;padding:10px 16px;border-radius:16px;background:#fff;color:var(--deep);font-size:18px;line-height:1.3;font-weight:600}
 .bubble::after{content:"";position:absolute;left:var(--tip);bottom:-9px;border:10px solid transparent;border-bottom:0;border-top-color:#fff}
 .trail{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:var(--s6)}
 .trail li{opacity:.82}.trail li.on,.no .trail li{opacity:1}
 .trail li{padding-right:var(--s6)}
-.trail .pace{font-weight:650;color:var(--pc)}
-.trail h3{margin-top:var(--s1);font-size:26px}
+.trail h3{font-size:26px}
 .trail .role{color:var(--night-muted);font-size:17px;line-height:1.4}
 .trail .learn{margin-top:var(--s3)}
 .stream{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:var(--s16);align-items:center;margin-top:var(--s24)}
