@@ -29,9 +29,9 @@
   var field=document.querySelector('.field');
   if(field){
     var ball=field.querySelector('.ball'),path=field.querySelector('.path'),who=field.querySelector('.who'),say=field.parentNode.querySelector('.say'),raf;
-    var len=path.getTotalLength(),SPOT={left:[62,96],middle:[160,120],right:[258,96]};
+    var len=path.getTotalLength(),SPOT={left:[74,56],middle:[160,140],right:[258,81]};
     each('.pick button',function(b){b.addEventListener('click',function(){
-      var s=b.dataset.spot,hit=s==='right',stop=hit?.60:1,t0;
+      var s=b.dataset.spot,hit=s==='right',stop=hit?.88:1,t0;
       each('.pick button',function(x){x.setAttribute('aria-pressed',x===b);},field);
       who.setAttribute('transform','translate('+SPOT[s]+')');who.style.display='';say.textContent='Here it comes.';
       cancelAnimationFrame(raf);
