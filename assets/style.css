@@ -252,3 +252,47 @@ section[id]{scroll-margin-top:68px}
 @media (max-width:720px){.app-art.st{padding:28px}.jobs li,.jobs li>div{grid-template-columns:1fr}.jobs p{grid-column:1;grid-row:auto;margin-top:8px}}
 .patents{margin-top:72px}.awards .feat{display:flex;flex-direction:column}.awards .more{margin-top:auto;padding-top:16px}
 @media (max-width:720px){.facts b{font-size:22px}}
+
+/* Journey */
+.journey{margin-top:48px}
+.scene-box{display:none;position:relative;height:300px;overflow:hidden;border-radius:var(--radius-lg);border:1px solid var(--line);background:#101418}
+.journey.ready .scene-box{display:block}
+.road{position:absolute;inset:0;display:block}
+.hills{position:absolute;left:0;bottom:62px;height:130px;background-repeat:repeat-x;background-position:0 100%;will-change:transform}
+.hills.far{width:calc(100% + 600px);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='130'%3E%3Cpath d='M0 130V80C60 30 120 20 190 62S320 110 390 60s140-40 210 20v50Z' fill='%23151c22'/%3E%3C/svg%3E")}
+.hills.near{width:calc(100% + 480px);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='80'%3E%3Cpath d='M0 80V44C50 14 100 20 150 42S250 70 310 38s110-28 170 6v36Z' fill='%231a242b'/%3E%3C/svg%3E")}
+.ground{position:absolute;left:0;right:0;bottom:0;height:62px;background:#1f2830;border-top:2px solid #34414b;overflow:hidden}
+.dash{position:absolute;left:0;top:28px;width:calc(100% + 48px);height:4px;background:repeating-linear-gradient(90deg,#4a5a66 0 24px,transparent 24px 48px);will-change:transform}
+.sign .post{fill:#34414b}.sign .board{fill:var(--raised);stroke:var(--line);stroke-width:1.500}
+.sign text{fill:var(--muted);font:600 16px var(--display)}.sign-icon{fill:none;stroke:var(--muted);stroke-width:1.900;stroke-linecap:round;stroke-linejoin:round}
+.sign.on .board{stroke:var(--st)}.sign.on text{fill:var(--ink)}.sign.on .sign-icon{stroke:var(--st)}
+.me .shade{fill:rgba(0,0,0,.35)}.me .pack{fill:var(--st)}
+.hud{position:absolute;left:20px;top:16px;display:flex;align-items:baseline;gap:12px}
+.hud .j-year{font-family:var(--display);font-size:28px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.hud .j-pace{color:var(--muted);font-size:15px;font-weight:500}
+.j-ctl{position:absolute;right:14px;top:14px;display:flex;gap:8px}
+.j-ctl button{min-height:40px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 14px var(--font);cursor:pointer}
+.j-ctl button:hover{background:var(--sunk)}
+.skill{position:absolute;top:41px;translate:-50% 0;padding:5px 13px;border-radius:999px;background:var(--st);color:#0c0d10;font-size:14px;font-weight:600;white-space:nowrap;opacity:0;pointer-events:none}
+.skill.go{animation:skill 2.200s ease both}
+@keyframes skill{0%{opacity:0;transform:translateY(14px) scale(.8)}18%{opacity:1;transform:none}78%{opacity:1;transform:none}100%{opacity:0;transform:translateY(92px) scale(.3)}}
+.stops{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.stops li{display:flex}
+.stops button{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;padding:20px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;transition:border-color .2s,background .2s}
+.stops button:hover{background:var(--raised)}
+.stops .on button{border-color:var(--st);background:var(--st-soft)}
+.stops .j-top{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}
+.stops small{color:var(--muted);font-size:13px;font-weight:500;text-align:right;line-height:1.300}
+.stops b{font-family:var(--display);font-size:19px;letter-spacing:-.015em;margin-top:16px}
+.stops .when{color:var(--muted);font-size:14px}
+.stops .learn{margin-top:10px;font-size:15px;line-height:1.500;color:var(--muted)}
+.stops .on .learn{color:var(--ink)}
+@media (max-width:960px){
+  .stops{display:flex;overflow-x:auto;scroll-snap-type:x proximity;margin:18px -24px 0;padding:0 24px 12px;scrollbar-width:thin}
+  .stops li{flex:0 0 250px;scroll-snap-align:center}
+}
+@media (max-width:560px){
+  .j-ctl{top:auto;bottom:11px;right:12px}.dash{top:12px}.hud{left:16px;top:10px;gap:10px}.hud .j-year{font-size:24px}.hud .j-pace{font-size:14px}
+  .stops{margin-left:-18px;margin-right:-18px;padding-left:18px;padding-right:18px}
+}
+@media (prefers-reduced-motion:reduce){.skill{display:none}}
