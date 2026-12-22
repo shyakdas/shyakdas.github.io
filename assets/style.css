@@ -215,7 +215,7 @@ footer .links{display:flex;flex-wrap:wrap;gap:6px 18px}
 .avatar{border-radius:50%;object-fit:cover;display:block}
 .brand .mark.avatar{width:34px;height:34px;border-radius:50%;background:none}
 .hello .avatar{width:28px;height:28px}
-.avatar.big{width:96px;height:96px;border:3px solid var(--line)}
+.avatar.big{width:112px;height:112px}
 nav .soc{width:40px;height:40px;padding:0;justify-content:center;border:1px solid var(--line);color:var(--ink);margin-left:6px}
 nav .soc svg{width:17px;height:17px}
 @media (max-width:420px){nav .soc{width:36px;height:36px;margin-left:2px}nav .gh span{display:none}}

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Shyak Das">
+  <defs>
+    <clipPath id="c"><circle cx="128" cy="128" r="128"/></clipPath>
+  </defs>
+  <g clip-path="url(#c)">
+    <rect width="256" height="256" fill="#4f46e5"/>
+    <circle cx="128" cy="128" r="104" fill="#5d55f0"/>
+    <!-- neck -->
+    <path d="M106 168 L106 214 Q128 228 150 214 L150 168 Z" fill="#a8693f"/>
+    <!-- sleeveless tee -->
+    <path d="M38 256 C40 222 58 206 84 200 C92 214 108 222 128 222 C148 222 164 214 172 200 C198 206 216 222 218 256 Z" fill="#f4f4f6"/>
+    <path d="M84 200 C92 214 108 222 128 222 C148 222 164 214 172 200 L164 197 C156 210 143 216 128 216 C113 216 100 210 92 197 Z" fill="#dcdce3"/>
+    <!-- shoulders showing (sleeveless) -->
+    <path d="M38 256 C38 238 44 226 52 218 L64 256 Z" fill="#c4834f"/>
+    <path d="M218 256 C218 238 212 226 204 218 L192 256 Z" fill="#c4834f"/>
+    <!-- ears -->
+    <ellipse cx="76" cy="124" rx="10" ry="15" fill="#bd7c4d"/>
+    <ellipse cx="180" cy="124" rx="10" ry="15" fill="#bd7c4d"/>
+    <ellipse cx="77" cy="125" rx="5" ry="8" fill="#a8693f"/>
+    <ellipse cx="179" cy="125" rx="5" ry="8" fill="#a8693f"/>
+    <!-- head -->
+    <path d="M128 52 C96 52 78 74 78 104 L78 132 C78 162 98 186 128 186 C158 186 178 162 178 132 L178 104 C178 74 160 52 128 52 Z" fill="#c98b5c"/>
+    <!-- shaved sides -->
+    <path d="M80 96 C80 86 84 78 90 72 C86 84 86 96 88 110 L80 116 Z" fill="#5b3a26" opacity=".45"/>
+    <path d="M176 96 C176 86 172 78 166 72 C170 84 170 96 168 110 L176 116 Z" fill="#5b3a26" opacity=".45"/>
+    <!-- scalp shine -->
+    <ellipse cx="112" cy="70" rx="18" ry="8" fill="#fff" opacity=".22" transform="rotate(-18 112 70)"/>
+    <!-- beard -->
+    <path d="M81 122 C82 160 100 187 128 187 C156 187 174 160 175 122 C172 146 166 160 154 166 C146 158 138 156 128 156 C118 156 110 158 102 166 C90 160 84 146 81 122 Z" fill="#33241c"/>
+    <!-- mustache -->
+    <path d="M106 150 C112 144 122 143 128 147 C134 143 144 144 150 150 C142 150 134 152 128 155 C122 152 114 150 106 150 Z" fill="#33241c"/>
+    <!-- smile -->
+    <path d="M108 158 C114 174 142 174 148 158 Z" fill="#5a2a22"/>
+    <path d="M110 158 L146 158 C145 163 141 166 128 166 C115 166 111 163 110 158 Z" fill="#ffffff"/>
+    <!-- nose -->
+    <path d="M128 122 C126 132 122 138 120 141 C124 144 132 144 136 141" fill="none" stroke="#9e5f37" stroke-width="3" stroke-linecap="round"/>
+    <!-- brows peeking over glasses -->
+    <path d="M94 103 C102 98 112 98 120 101" fill="none" stroke="#2b1f19" stroke-width="4" stroke-linecap="round"/>
+    <path d="M136 101 C144 98 154 98 162 103" fill="none" stroke="#2b1f19" stroke-width="4" stroke-linecap="round"/>
+    <!-- sunglasses -->
+    <path d="M78 112 L90 111" stroke="#1a1b20" stroke-width="4" stroke-linecap="round"/>
+    <path d="M178 112 L166 111" stroke="#1a1b20" stroke-width="4" stroke-linecap="round"/>
+    <rect x="88" y="105" width="36" height="25" rx="10" fill="#15161b" stroke="#2c2e36" stroke-width="2"/>
+    <rect x="132" y="105" width="36" height="25" rx="10" fill="#15161b" stroke="#2c2e36" stroke-width="2"/>
+    <path d="M124 113 C126 110 130 110 132 113" fill="none" stroke="#2c2e36" stroke-width="3"/>
+    <path d="M95 112 L104 112" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+    <path d="M139 112 L148 112" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+  </g>
+</svg>
