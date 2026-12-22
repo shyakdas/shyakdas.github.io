@@ -78,7 +78,7 @@ nav .gh svg{width:16px;height:16px}
 .orbit i::before{content:"";position:absolute;top:-6px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--pm);box-shadow:0 0 18px var(--pm)}
 .orbit i:nth-child(2)::before{background:var(--mt);box-shadow:0 0 18px var(--mt)}
 .orbit i:nth-child(3)::before{background:var(--bq);box-shadow:0 0 18px var(--bq)}
-.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:64px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .facts div{padding:22px 20px 22px 0}
 .facts div+div{padding-left:20px;border-left:1px solid var(--line)}
 .facts b{display:block;font-family:var(--display);font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
@@ -210,3 +210,22 @@ footer .links{display:flex;flex-wrap:wrap;gap:6px 18px}
 .js .reveal.in{opacity:1;transform:none}
 .js .app-row.reveal{transform:none;opacity:1}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.js .reveal{opacity:1;transform:none}.js .app-row.reveal:not(.in) .app-art img{opacity:1;rotate:none;translate:none}}
+
+/* Live 3D hero (assets/hero3d.js). Without WebGL, or with reduced motion, the CSS stage above stays. */
+.tour,.scroll-hint{display:none}
+.stage3d{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero3d.has3d .fan{animation:none;perspective:none}
+.hero3d.has3d .fan .orbit,.hero3d.has3d .fan .stage{display:none}
+.hero3d.has3d .tour{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;position:absolute;left:0;right:0;bottom:-8px}
+.tour a{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 80%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:14px;font-weight:500;color:var(--muted);text-decoration:none;transition:color .3s,border-color .3s,transform .3s}
+.tour i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.tour i.pm{background:var(--pm)}.tour i.mt{background:var(--mt)}.tour i.bq{background:var(--bq)}
+.tour a.on,.tour a:hover{color:var(--ink);border-color:color-mix(in srgb,var(--ink) 40%,transparent);transform:translateY(-2px)}
+.hero3d.pinned{height:250vh;padding:0;overflow:visible}
+.hero3d.pinned .hero-pin{position:sticky;top:68px;height:calc(100vh - 68px);display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.hero3d.pinned .fan{height:min(620px,calc(100vh - 190px))}
+.hero3d.pinned .scroll-hint{display:block;position:absolute;left:50%;bottom:18px;transform:translateX(-50%);margin:0;font-size:13px;font-weight:500;letter-spacing:.04em;color:var(--muted);animation:hint 2.4s ease-in-out infinite}
+.hero3d.pinned .scroll-hint::after{content:"";display:block;width:8px;height:8px;margin:8px auto 0;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg)}
+@keyframes hint{0%,100%{opacity:.5;translate:-0px 0}50%{opacity:1;translate:0 5px}}
+.hero3d+.wrap .facts{margin-top:24px}
+@media (prefers-reduced-motion:reduce){.hero3d.pinned{height:auto}.hero3d.pinned .hero-pin{position:static;height:auto}}
