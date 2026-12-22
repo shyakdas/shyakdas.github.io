@@ -115,8 +115,7 @@ dt{color:var(--muted)}dd{font-weight:650;text-align:right}
 .trail{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:var(--s6)}
 .trail li{opacity:.82}.trail li.on,.no .trail li{opacity:1}
 .trail li{padding-right:var(--s6)}
-.trail .pace{font-weight:650;color:var(--pc)}
-.trail h3{margin-top:var(--s1);font-size:26px}
+.trail h3{font-size:26px}
 .trail .role{color:var(--night-muted);font-size:17px;line-height:1.4}
 .trail .learn{margin-top:var(--s3)}
 .stream{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:var(--s16);align-items:center;margin-top:var(--s24)}
