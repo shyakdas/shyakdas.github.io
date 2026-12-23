@@ -8,6 +8,9 @@
   // Cut Release flow. Only runs started with Run workflow count.
   const RELEASE_WORKFLOWS = [WORKFLOW, "cut-release.yml"];
   const TRACKS = [["closed-testing", "Closed testing"], ["production", "Production"]];
+  // Apps with "playUpload": false in seed.json (not on Google Play yet, so uploads go by hand) get
+  // Cut release and Build release instead of the Play buttons, and a Release build box.
+  const tracksFor = (app, best) => (app.playUpload === false || best["release-build"] ? [["release-build", "Release build"], ...TRACKS] : TRACKS);
   const CACHE_MS = 180000;
   const REGRESSION = "regression.yml";
   const HUB_REPO = "shyakdas/shyakdas.github.io";
@@ -157,12 +160,13 @@
 
   // Jobs of the shared release workflow, matched to the stage of the progress tracker they belong to.
   const JOB_STAGE = [
-    [/Cut the release branch/, 0],
-    [/Regression on the release branch|Release cut ready/, 1],
-    [/upload to closed testing/, 2],
-    [/Promote closed testing to production/, 4],
+    [/Cut the release branch/, "cut"],
+    [/Regression on the release branch|Release cut ready/, "regression"],
+    [/upload to closed testing/, "closed"],
+    [/Build the signed release bundle/, "build"],
+    [/Promote closed testing to production/, "production"],
   ];
-  const stageOf = (name) => { for (const [re, i] of JOB_STAGE) if (re.test(name || "")) return i; return -1; };
+  const stageOf = (name) => { for (const [re, k] of JOB_STAGE) if (re.test(name || "")) return k; return ""; };
 
   // The current release is the newest release/X.Y branch. Each stage is worked out from public data:
   // the branch, the Regression run on it, the GitHub Releases the pipeline writes (or seed.json), the
@@ -184,70 +188,81 @@
     const activeJob = live ? jobs.find((j) => j.status !== "completed") : null;
     const failedJob = failed ? jobs.find((j) => j.conclusion === "failure") : null;
     // A Deploy run that is cutting a new branch right now starts a fresh tracker.
-    const fresh0 = activeJob && stageOf(activeJob.name) === 0;
+    const fresh0 = activeJob && stageOf(activeJob.name) === "cut";
 
+    // Apps not on Google Play yet build a signed bundle for an upload by hand instead of the two Play
+    // stages; apps with "regression": "" in seed.json have no Regression stage.
+    const playUpload = app.playUpload !== false;
+    const hasRegression = app.regression !== "";
     const st = [
-      { name: "Branch cut", state: "todo", text: "Not cut yet" },
-      { name: "Regression", state: "todo", text: "Not run" },
-      { name: "Closed testing", state: "todo", text: "Not uploaded" },
-      { name: "Release PR merged", state: "todo", text: "No release PR" },
-      { name: "Production", state: "todo", text: "Not live" },
+      { key: "cut", name: "Branch cut", state: "todo", text: "Not cut yet" },
+      ...(hasRegression ? [{ key: "regression", name: "Regression", state: "todo", text: "Not run" }] : []),
+      playUpload
+        ? { key: "closed", name: "Closed testing", state: "todo", text: "Not uploaded" }
+        : { key: "build", name: "Signed build", state: "todo", text: "Not built" },
+      { key: "pr", name: "Release PR merged", state: "todo", text: "No release PR" },
+      ...(playUpload ? [{ key: "production", name: "Production", state: "todo", text: "Not live" }] : []),
     ];
+    const at = (k) => st.findIndex((x) => x.key === k);
+    const set = (k, v) => { const i = at(k); if (i >= 0) st[i] = { ...st[i], ...v }; };
+    const stateOf = (k) => (at(k) >= 0 ? st[at(k)].state : "");
     let version = "";
     let pr = null;
     if (branch && !fresh0) {
-      st[0] = { ...st[0], state: "done", text: branch, url: `${repoUrl}/tree/${branch}` };
+      set("cut", { state: "done", text: branch, url: `${repoUrl}/tree/${branch}` });
       const lineTags = (tags || []).map((t) => t.name).filter((n) => new RegExp("^v" + line.replace(".", "\\.") + "\\.\\d+$").test(n)).sort(verCmp);
       const closed = records.filter((r) => r.track === "closed-testing" && inLine(r.versionName, line))
         .sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)))[0];
       const prod = records.filter((r) => r.track === "production" && inLine(r.versionName, line))
         .sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)))[0];
+      const built = records.filter((r) => r.track === "release-build" && inLine(r.versionName, line))
+        .sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)))[0];
       version = lineTags[0] ? lineTags[0].slice(1) : line + ".0";
 
-      const reg = await gh(`${base}/actions/workflows/${app.regression || REGRESSION}/runs?branch=${encodeURIComponent(branch)}&per_page=1`, { optional: true, fresh }).catch(() => null);
+      const reg = !hasRegression ? null : await gh(`${base}/actions/workflows/${app.regression || REGRESSION}/runs?branch=${encodeURIComponent(branch)}&per_page=1`, { optional: true, fresh }).catch(() => null);
       const rr = reg && (reg.workflow_runs || [])[0];
       if (rr) {
         const running = rr.status !== "completed";
-        st[1] = {
-          ...st[1],
+        set("regression", {
           state: running ? "run" : rr.conclusion === "success" ? "done" : rr.conclusion === "cancelled" ? "todo" : "bad",
           text: running ? "Running" : rr.conclusion === "success" ? "Passed · " + when(rr.updated_at).split(" · ").pop() : rr.conclusion === "cancelled" ? "Cancelled" : "Failed",
           url: rr.html_url,
-        };
+        });
       }
-      if (closed) st[2] = { ...st[2], state: "done", text: `${closed.versionName} (${closed.versionCode}) · ${when(closed.publishedAt).split(" · ").pop()}`, url: closed.url };
-      else if (lineTags[0]) st[2] = { ...st[2], state: "done", text: "Tagged " + lineTags[0], url: `${repoUrl}/releases/tag/${lineTags[0]}` };
+      const shipped = playUpload ? closed : built;
+      const shipKey = playUpload ? "closed" : "build";
+      if (shipped) set(shipKey, { state: "done", text: `${shipped.versionName} (${shipped.versionCode}) · ${when(shipped.publishedAt).split(" · ").pop()}`, url: shipped.url });
+      else if (lineTags[0]) set(shipKey, { state: "done", text: "Tagged " + lineTags[0], url: `${repoUrl}/releases/tag/${lineTags[0]}` });
 
       pr = (pulls || []).filter((p) => p.head && p.head.ref === branch).sort((a, b) => b.number - a.number)[0] || null;
       if (pr) {
-        st[3] = pr.merged_at
-          ? { ...st[3], state: "done", text: `#${pr.number} merged · ${when(pr.merged_at).split(" · ").pop()}`, url: pr.html_url }
+        set("pr", pr.merged_at
+          ? { state: "done", text: `#${pr.number} merged · ${when(pr.merged_at).split(" · ").pop()}`, url: pr.html_url }
           : pr.state === "open"
-            ? { ...st[3], state: "wait", text: `#${pr.number} open: merge it once this version is out`, url: pr.html_url }
-            : { ...st[3], state: "todo", text: `#${pr.number} closed without merging`, url: pr.html_url };
+            ? { state: "wait", text: `#${pr.number} open: merge it once this version is out`, url: pr.html_url }
+            : { state: "todo", text: `#${pr.number} closed without merging`, url: pr.html_url });
       }
-      if (prod) st[4] = { ...st[4], state: "done", text: `${prod.versionName} (${prod.versionCode}) · ${when(prod.publishedAt).split(" · ").pop()}`, url: prod.url };
+      if (prod) set("production", { state: "done", text: `${prod.versionName} (${prod.versionCode}) · ${when(prod.publishedAt).split(" · ").pop()}`, url: prod.url });
     }
 
     // Overlay the Deploy run that is going on now, or the last one if it failed after this branch was cut.
     if (activeJob) {
-      const i = stageOf(activeJob.name);
-      if (i >= 0) {
-        const approval = i === 4 && (deployRun.status === "waiting" || activeJob.status === "waiting");
+      const k = stageOf(activeJob.name);
+      if (at(k) >= 0) {
+        const approval = k === "production" && (deployRun.status === "waiting" || activeJob.status === "waiting");
         const step = (activeJob.steps || []).find((x) => x.status === "in_progress");
-        st[i] = {
-          ...st[i],
+        set(k, {
           state: approval ? "wait" : "run",
           text: approval ? "Waiting for your approval: review it on GitHub" : step ? "Running: " + step.name : "Running now",
           url: approval ? deployRun.html_url : activeJob.html_url || deployRun.html_url,
-        };
+        });
       }
     } else if (failedJob) {
-      const i = stageOf(failedJob.name);
+      const k = stageOf(failedJob.name);
       const since = pr ? Date.parse(pr.created_at) - 3600e3 : 0;
-      if (i >= 0 && st[i].state !== "done" && Date.parse(deployRun.created_at) >= since) {
+      if (at(k) >= 0 && stateOf(k) !== "done" && Date.parse(deployRun.created_at) >= since) {
         const step = (failedJob.steps || []).find((x) => x.conclusion === "failure");
-        st[i] = { ...st[i], state: "bad", text: "Failed" + (step ? " at " + step.name : ""), url: failedJob.html_url || deployRun.html_url };
+        set(k, { state: "bad", text: "Failed" + (step ? " at " + step.name : ""), url: failedJob.html_url || deployRun.html_url });
       }
     }
 
@@ -255,26 +270,28 @@
     let next = "cut";
     if (live) next = "";
     else if (branch && !fresh0) {
-      if (st[4].state === "done") next = "cut";
-      else if (st[2].state === "done") next = "production";
+      if (!playUpload) next = stateOf("build") === "done" ? "cut" : "build";
+      else if (stateOf("production") === "done") next = "cut";
+      else if (stateOf("closed") === "done") next = "production";
       else next = "closed";
     }
     return { st, branch: fresh0 ? "" : branch, version, next, live };
   }
 
-  const STEP_ICON = ["git-branch", "flask", "users", "git-merge", "rocket-launch"];
-  const NEXT_STEP = { cut: 0, closed: 2, production: 4 };
+  const STEP_ICON = { cut: "git-branch", regression: "flask", closed: "users", build: "key", pr: "git-merge", production: "rocket-launch" };
   function flowBox(p) {
     const done = p.st.filter((x) => x.state === "done").length;
+    const total = p.st.length;
     const title = p.branch ? `Release ${esc(p.version)} <small>on ${esc(p.branch)}</small>` : p.live ? "New release <small>cutting the branch now</small>" : "No release in progress";
     const nextHint = p.next === "closed" ? "next, Send to closed testing ships this branch"
       : p.next === "production" ? "next, Ship to production once testers are happy"
+      : p.next === "build" ? "next, Build release makes the signed bundle to upload in Play Console"
       : "next, Cut release starts the next version";
-    const count = p.live ? (mode === "run" ? `${done} of 5 done · a run is going on, this updates by itself` : `${done} of 5 done · a run is going on, press Refresh to follow it`) : `${done} of 5 done · ${nextHint}`;
-    const nextAt = p.next in NEXT_STEP ? NEXT_STEP[p.next] : -1;
+    const count = p.live ? (mode === "run" ? `${done} of ${total} done · a run is going on, this updates by itself` : `${done} of ${total} done · a run is going on, press Refresh to follow it`) : `${done} of ${total} done · ${nextHint}`;
+    const nextAt = p.next ? p.st.findIndex((x) => x.key === p.next) : -1;
     const steps = p.st.map((x, i) => {
       const state = x.state === "todo" && i === nextAt ? "next" : x.state;
-      const ic = state === "done" ? svg("check") : state === "bad" ? svg("x") : state === "run" ? svg("circle-notch", "spin") : state === "wait" ? svg("hourglass-medium") : svg(STEP_ICON[i]);
+      const ic = state === "done" ? svg("check") : state === "bad" ? svg("x") : state === "run" ? svg("circle-notch", "spin") : state === "wait" ? svg("hourglass-medium") : svg(STEP_ICON[x.key] || "check");
       const text = state === "next" ? `Up next · ${x.text}` : x.text;
       const t = x.url ? `<a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">${esc(text)}</a>` : esc(text);
       const sr = { done: "Done", bad: "Failed", run: "Running", wait: "Waiting", next: "Next", todo: "Not started" }[state] || "";
@@ -282,7 +299,7 @@
     }).join("");
     const bad = p.st.some((x) => x.state === "bad");
     return `<section class="flow" aria-label="Current release"><div class="fh"><b>${title}</b><small>${esc(count)}</small></div>
-      <div class="bar${bad ? " bad" : ""}" role="progressbar" aria-label="Release progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${done}"><span data-pct="${Math.round((done / 5) * 100)}"></span></div><ol class="rsteps">${steps}</ol></section>`;
+      <div class="bar${bad ? " bad" : ""}" role="progressbar" aria-label="Release progress" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}"><span data-pct="${Math.round((done / total) * 100)}"></span></div><ol class="rsteps">${steps}</ol></section>`;
   }
 
   async function loadApp(app, fresh) {
@@ -315,9 +332,14 @@
       return `<a class="rb ${cls}" href="${deployUrl}" target="_blank" rel="noopener" data-action="${key}" data-repo="${esc(app.repo)}" data-app="${esc(app.name || app.repo)}" data-version="${esc(flow.version)}"${mode === "blocked" ? ' aria-disabled="true" tabindex="-1"' : ""} title="${esc(tip(pick))}">${label}</a>`;
     };
     // The next step comes first and is the only filled button; the others stay as outlines.
-    const order = ["cut", "closed", "production"].sort((a, b) => (b === flow.next) - (a === flow.next));
-    const BTN = { cut: ["Cut release", "release-cut"], closed: ["Send to closed testing", "closed-testing"], production: ["Ship to production", "production"] };
-    const help = mode === "run" ? (flow.next === "production" ? "Production waits for your approval on GitHub after you start it." : "Each button asks first, then starts the run on GitHub. Production still waits for your approval there.")
+    const playUpload = app.playUpload !== false;
+    const order = (playUpload ? ["cut", "closed", "production"] : ["cut", "build"]).sort((a, b) => (b === flow.next) - (a === flow.next));
+    const BTN = { cut: ["Cut release", "release-cut"], closed: ["Send to closed testing", "closed-testing"], production: ["Ship to production", "production"], build: ["Build release", "release-build"] };
+    const help = !playUpload
+      ? (mode === "run" ? "Each button asks first, then starts the run on GitHub. Nothing goes to Google Play: download the bundle from the run and upload it in Play Console."
+        : mode === "blocked" ? "Buttons are off: the saved token's account is not on the deploy list."
+        : "Each button asks first, then opens GitHub's Run workflow for this app: pick release-cut or release-build there. Nothing goes to Google Play.")
+      : mode === "run" ? (flow.next === "production" ? "Production waits for your approval on GitHub after you start it." : "Each button asks first, then starts the run on GitHub. Production still waits for your approval there.")
       : mode === "blocked" ? "Buttons are off: the saved token's account is not on the deploy list."
       : "Each button asks first, then opens GitHub's Run workflow for this app: pick release-cut, closed-testing or production there.";
     const open = openApps.has(app.repo);
@@ -329,7 +351,7 @@
       <small>${esc(app.package || "")}${app.package ? " · " : ""}<a href="${repoUrl}" target="_blank" rel="noopener">${esc(app.repo)}</a>${tag ? " · latest tag " + esc(tag) : ""}${noTopic}</small></div></div>
       ${runBadge(run, failure)}
       <button class="toggle" type="button" aria-expanded="${open}" aria-controls="${moreId}" aria-label="${esc(toggleLabel)}" title="${esc(toggleLabel)}" data-repo="${esc(app.repo)}" data-what="${esc(what)}" data-app="${esc(app.name || app.repo)}">${svg("caret-down")}</button></div>
-      <div class="tracks">${TRACKS.map(([k, label]) => trackBox(label, best[k])).join("")}</div>
+      <div class="tracks">${tracksFor(app, best).map(([k, label]) => trackBox(label, best[k])).join("")}</div>
       <div class="more" id="${moreId}"${open ? "" : " inert"}><div class="more-in">
       ${flowBox(flow)}
       <div class="actions">
@@ -525,10 +547,11 @@
   const dlg = document.getElementById("confirm");
   const verRow = document.getElementById("confirm-version-row");
   const verInput = document.getElementById("confirm-version");
-  const TRACK = { cut: "release-cut", closed: "closed-testing", production: "production" };
+  const TRACK = { cut: "release-cut", closed: "closed-testing", production: "production", build: "release-build" };
   const ASK = {
     cut: (a) => [`Cut a release for ${a}?`, `This makes the next release branch, sets the version, opens the release PR and runs Regression. Nothing goes to Google Play.`, "", "Start release cut"],
     closed: (a) => [`Send ${a} to closed testing?`, `This builds ${a} from the release branch (or cuts one first), runs Regression if needed, uploads it to your testers on Google Play and tags it.`, "", "Start closed testing"],
+    build: (a) => [`Build a signed release of ${a}?`, `This builds ${a} from the release branch (or cuts one first), signs it, tags it and keeps the bundle on the run page for you to download. Nothing goes to Google Play.`, "", "Start release build"],
     production: (a, v) => [`Ship ${a}${v ? " " + v : ""} to production?`, `This promotes the build your testers have now to everyone on Google Play.`, "It reaches every user and can't be taken back from here.", "Yes, start production"],
   };
   let pending = null;
