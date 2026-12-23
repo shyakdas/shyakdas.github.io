@@ -18,6 +18,15 @@
       "releases": [
         { "track": "closed-testing", "versionName": "1.0", "versionCode": 1, "publishedAt": "2026-12-12", "source": "v1.0.0, uploaded by hand" }
       ]
+    },
+    {
+      "repo": "Bageecha",
+      "name": "Bageecha",
+      "package": "io.github.shyakdas.bageecha",
+      "icon": "../assets/bageecha/icon.png",
+      "playUpload": false,
+      "regression": "",
+      "releases": []
     }
   ]
 }
