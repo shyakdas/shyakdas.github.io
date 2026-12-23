@@ -222,9 +222,14 @@ jobs:
           else
             last=$(git describe --tags --abbrev=0 --match 'v*' 2> /dev/null || true)
             range="${last:+$last..}HEAD"
-            git log --no-merges --format='- %s' "$range" | head -50 > "$RUNNER_TEMP/notes.md"
-            { git log --no-merges --format='%s' "$range" | grep -E '^(feat|fix)' | sed -E 's/^[a-z]+(\([^)]*\))?!?: */• /' || true; } \
-              | head -c 480 > "$notes_dir/default.txt"
+            # No pipe into head here: with pipefail, head closing early kills git log with SIGPIPE
+            # (exit 141) once the history is longer than what head reads.
+            git log --no-merges -n 50 --format='- %s' "$range" > "$RUNNER_TEMP/notes.md"
+            git log --no-merges --format='%s' "$range" > "$RUNNER_TEMP/subjects.txt"
+            { grep -E '^(feat|fix)' "$RUNNER_TEMP/subjects.txt" || true; } \
+              | sed -E 's/^[a-z]+(\([^)]*\))?!?: */• /' > "$RUNNER_TEMP/whatsnew.txt"
+            # Whole lines only, up to 480 bytes, so a cut never splits a character (Play allows 500).
+            awk '{ n += length($0) + 1; if (n > 480) exit; print }' "$RUNNER_TEMP/whatsnew.txt" > "$notes_dir/default.txt"
             [ -s "$notes_dir/default.txt" ] || echo "Bug fixes and improvements." > "$notes_dir/default.txt"
           fi
           git add -u
