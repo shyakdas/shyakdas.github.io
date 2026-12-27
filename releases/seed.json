@@ -24,9 +24,10 @@
       "name": "Bageecha",
       "package": "io.github.shyakdas.bageecha",
       "icon": "../assets/bageecha/icon.png",
-      "playUpload": false,
       "regression": "",
-      "releases": []
+      "releases": [
+        { "track": "closed-testing", "versionName": "1.0.0", "versionCode": 10000, "publishedAt": "2026-12-27", "source": "v1.0.0 release build, uploaded by hand" }
+      ]
     }
   ]
 }
